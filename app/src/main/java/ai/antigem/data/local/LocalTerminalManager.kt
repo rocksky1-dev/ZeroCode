@@ -1045,6 +1045,7 @@ class LocalPtySession(
     override fun onBell(session: TerminalSession) {}
     override fun onColorsChanged(session: TerminalSession) {}
     override fun onTerminalCursorStateChange(state: Boolean) {}
+    override fun setTerminalShellPid(session: TerminalSession, pid: Int) {}
     override fun getTerminalCursorStyle(): Int = LocalTerminalManager.currentCursorStyleInt
 
     override fun logError(tag: String, message: String) {
@@ -1074,6 +1075,9 @@ class LocalPtySession(
     override fun logStackTrace(tag: String, e: Exception) {
         Log.e(TAG, "[$id][TermuxStack]", e)
     }
+
+    override fun hasLogLevelDebug(): Boolean = false
+    override fun hasLogLevelVerbose(): Boolean = false
 
     fun write(text: String) {
         if (_isExited.value) return
