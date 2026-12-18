@@ -83,13 +83,13 @@ internal fun DonatePage(cardBg: Color, cardBorder: BorderStroke) {
         }
 
         SectionLabel(P.freeWays)
-        SearchableSetting(SettingsSection.DONATE, P.tellFriend, hint = P.tellFriendText, keywords = "share recommend") {
+        SearchableSetting(SettingsSection.DONATE, L.donate.page.tellFriend, hint = P.tellFriendText, keywords = "share recommend") {
             OptionRow("📣", P.tellFriend, P.tellFriendText, cardBg, cardBorder) { Donate.shareApp(context) }
         }
-        SearchableSetting(SettingsSection.DONATE, P.reportBug, hint = P.reportBugText, keywords = "issue github problem") {
+        SearchableSetting(SettingsSection.DONATE, L.donate.page.reportBug, hint = P.reportBugText, keywords = "issue github problem") {
             OptionRow("🐞", P.reportBug, P.reportBugText, cardBg, cardBorder) { Donate.open(context, Donate.ISSUES_URL) }
         }
-        SearchableSetting(SettingsSection.DONATE, P.madeWithHelp, hint = P.madeWithHelpText, keywords = "contributors credits thanks github") {
+        SearchableSetting(SettingsSection.DONATE, L.donate.page.madeWithHelp, hint = P.madeWithHelpText, keywords = "contributors credits thanks github") {
             OptionRow("💛", P.madeWithHelp, P.madeWithHelpText, cardBg, cardBorder) { Donate.open(context, Donate.CONTRIBUTORS_URL) }
         }
     }
