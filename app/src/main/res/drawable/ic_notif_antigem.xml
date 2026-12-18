@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notifications: the Zero Code cloud terminal mark, a white 24dp glyph tinted by the system. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <!-- Cloud silhouette with >_ prompt cutout (evenOdd fillType) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M18,41 L40,41 C46.5,41 51,36.5 51,30.5 C51,25.2 47.4,21 42.4,20.2 C41.2,13.6 35.4,8.5 28.5,8.5 C22.5,8.5 17.4,12.2 15.4,17.5 C10.1,18.2 6,22.8 6,28.5 C6,35.4 11.4,41 18,41 Z M20.5,22 L27.5,27.5 L20.5,33 L18.5,30.7 L22.7,27.5 L18.5,24.3 Z M29,31.2 L38,31.2 L38,34 L29,34 Z" />
+</vector>
