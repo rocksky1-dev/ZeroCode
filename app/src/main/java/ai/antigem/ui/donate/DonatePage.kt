@@ -74,7 +74,7 @@ internal fun DonatePage(cardBg: Color, cardBorder: BorderStroke) {
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SearchableSetting(SettingsSection.DONATE, "Support Zero Code (UPI)", keywords = "donate sponsor support upi money tip shivam") {
+        SearchableSetting(SettingsSection.DONATE, P.buyMeAMomo, keywords = "donate sponsor support upi money tip shivam") {
             UpiHeroCard(
                 cardBg = cardBg,
                 onCopy = { Donate.copyUpiId(context) },
