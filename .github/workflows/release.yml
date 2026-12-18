@@ -64,12 +64,11 @@ jobs:
       - name: Configure ANDROID_HOME & local.properties
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          NDK_DIR="$SDK_DIR/ndk/27.1.12297006"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
           echo "sdk.dir=$SDK_DIR" > local.properties
-          if [ -n "${ANDROID_NDK_HOME:-}" ]; then
-            echo "ndk.dir=$ANDROID_NDK_HOME" >> local.properties
-          fi
+          echo "ndk.dir=$NDK_DIR" >> local.properties
           echo "Configured local.properties:"
           cat local.properties
 
