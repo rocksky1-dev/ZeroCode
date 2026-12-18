@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -149,31 +151,59 @@ fun ControlChip(
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null
 ) {
-    Surface(
+    val isDarkChip = MaterialTheme.colorScheme.background.let { (it.red + it.green + it.blue) / 3f < 0.5f }
+    val chipShape = RoundedCornerShape(50)
+    val bgBrush = if (highlighted) {
+        Brush.verticalGradient(
+            listOf(color.copy(alpha = 0.92f), color.copy(alpha = 0.72f))
+        )
+    } else if (isDarkChip) {
+        Brush.verticalGradient(
+            listOf(Color(0xFF143554).copy(alpha = 0.78f), Color(0xFF0A2036).copy(alpha = 0.72f))
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.92f), Color(0xFFEAF4FF).copy(alpha = 0.80f))
+        )
+    }
+    val rimBrush = if (highlighted) {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.72f), color.copy(alpha = 0.55f), Color.White.copy(alpha = 0.25f)))
+    } else {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = if (isDarkChip) 0.35f else 0.95f), Color(0xFF38BDF8).copy(alpha = 0.35f)))
+    }
+    val contentTint = if (highlighted) Color.White else MaterialTheme.colorScheme.onSurface
+    val iconTint = if (highlighted) Color.White else color
+    Box(
         // TalkBack on: a tappable chip is at least 48dp (nothing changes otherwise)
-        modifier = modifier.a11yMinTouchTarget(LocalTalkBackOn.current && (onClick != null || onLongClick != null)).clip(RoundedCornerShape(14.dp)).then(
-            when {
-                onLongClick != null -> Modifier.combinedClickable(
-                    onLongClickLabel = onLongClickLabel,
-                    onLongClick = onLongClick,
-                    onClick = { onClick?.invoke() }
-                )
-                onClick != null -> Modifier.clickable { onClick() }
-                else -> Modifier
-            }
-        ),
-        shape = RoundedCornerShape(14.dp),
-        // the tint mixed onto the background, solid: over a theme's wallpaper a see-through tint let the picture
-        // show through and the chip's text got hard to read (OpenCode's green Thinking chip on Mountain Mist)
-        color = if (highlighted) color.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.background) else MaterialTheme.colorScheme.background,
-        border = BorderStroke(1.dp, if (highlighted) color.copy(alpha = 0.45f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+        modifier = modifier
+            .a11yMinTouchTarget(LocalTalkBackOn.current && (onClick != null || onLongClick != null))
+            .shadow(
+                elevation = if (highlighted) 6.dp else 4.dp,
+                shape = chipShape,
+                ambientColor = (if (highlighted) color else Color(0xFF0EA5E9)).copy(alpha = 0.25f),
+                spotColor = (if (highlighted) color else Color(0xFF38BDF8)).copy(alpha = 0.30f)
+            )
+            .clip(chipShape)
+            .background(bgBrush)
+            .border(BorderStroke(1.dp, rimBrush), chipShape)
+            .then(
+                when {
+                    onLongClick != null -> Modifier.combinedClickable(
+                        onLongClickLabel = onLongClickLabel,
+                        onLongClick = onLongClick,
+                        onClick = { onClick?.invoke() }
+                    )
+                    onClick != null -> Modifier.clickable { onClick() }
+                    else -> Modifier
+                }
+            )
     ) {
-        Row(Modifier.padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Icon(icon, null, tint = color, modifier = Modifier.size(13.dp))
-                Spacer(Modifier.width(4.dp))
+                Icon(icon, null, tint = iconTint, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(5.dp))
             }
-            Text(text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
+            Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = contentTint, maxLines = 1)
         }
     }
 }

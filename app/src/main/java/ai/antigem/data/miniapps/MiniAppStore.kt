@@ -40,6 +40,11 @@ object MiniAppStore {
 
     enum class State { INSTALL, UPDATE, OPEN, OTHER_DEVELOPER, DEV_COPY }
 
+    private val ANTIGEM_RE_POSS = Regex("(?i)\\bantigem's\\b")
+    private val ANTIGEM_RE = Regex("(?i)\\bantigem\\b")
+    fun rebrandZeroCode(text: String): String =
+        text.replace(ANTIGEM_RE_POSS, "Zero Code's").replace(ANTIGEM_RE, "Zero Code")
+
     private val client by lazy { OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build() }
     private val HEX64 = Regex("^[0-9a-f]{64}$")
     private val ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
@@ -56,7 +61,7 @@ object MiniAppStore {
             val o = runCatching { JSONObject(body) }.getOrElse { throw MiniAppError("DataError", "The catalog isn't valid JSON") }
             if (o.optInt("format", 1) > 1) throw MiniAppError("NotSupportedError", "This catalog needs a newer Zero Code")
             val arr = o.optJSONArray("apps") ?: JSONArray()
-            Catalog(o.optString("name").ifBlank { L.miniapps.miniAppStore.miniApps }, u.toString(),
+            Catalog(rebrandZeroCode(o.optString("name").ifBlank { "Zero Code mini apps" }), u.toString(),
                 (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.mapNotNull { a -> runCatching { entry(u, a) }.getOrNull() })
         }
     }
@@ -70,7 +75,7 @@ object MiniAppStore {
         require(HEX64.matches(sha) && HEX64.matches(fp))
         return Entry(
             id, a.optString("name").ifBlank { id }, a.optString("version").ifBlank { "0.0.0" }, a.optLong("version_code"),
-            a.optString("description"), a.optString("developer").ifBlank { L.miniapps.miniAppStore.unknownDeveloper }, fp, pkg.toString(), sha, a.optLong("size"),
+            rebrandZeroCode(a.optString("description")), rebrandZeroCode(a.optString("developer")).ifBlank { L.miniapps.miniAppStore.unknownDeveloper }, fp, pkg.toString(), sha, a.optLong("size"),
             a.optString("icon").takeIf { it.isNotBlank() }?.let { base.resolve(it)?.takeIf(::allowed)?.toString() },
             a.opt("permissions"), a.optString("updated"),
         )
@@ -92,6 +97,6 @@ object MiniAppStore {
     /** What an entry will ask for, as the permission prompt says it ("Internet", "Notifications", …). */
     fun permissionTitles(e: Entry): List<String> = runCatching {
         val app = MiniApps.parse(java.io.File("/"), JSONObject().put("id", e.id).put("permissions", e.permissions ?: JSONObject()))
-        app.permissions.keys.map { MiniAppPermissions.describe(app, it).title }.distinct()
+        app.permissions.keys.map { rebrandZeroCode(MiniAppPermissions.describe(app, it).title) }.distinct()
     }.getOrDefault(emptyList())
 }

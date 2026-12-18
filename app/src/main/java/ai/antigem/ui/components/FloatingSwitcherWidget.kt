@@ -44,6 +44,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import ai.antigem.R
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.Image
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -81,6 +88,9 @@ import ai.antigem.i18n.L
 
 /** Expanded panel: holding an icon / the collapse arrow this long flips VERTICAL <-> HORIZONTAL. */
 private const val ORIENTATION_HOLD_MS = 500L
+private val SkyzGlassBlue = Color(0xFF0EA5E9)
+private val SkyzGlassDeep = Color(0xFF0284C7)
+private val SkyzGlassLight = Color(0xFF38BDF8)
 
 /** Icons the collapsed pill can show (Settings → Appearance), by saved id. The first one is the default. */
 val FloatingSwitcherHandleIcons: List<Pair<String, ImageVector>> = listOf(
@@ -427,7 +437,7 @@ fun FloatingSwitcherWidget(
                     Icon(
                         imageVector = if (positionLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
                         contentDescription = label,
-                        tint = if (positionLocked) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                        tint = if (positionLocked) SkyzGlassBlue else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -639,7 +649,7 @@ fun FloatingSwitcherWidget(
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(
                                     1.2.dp,
-                                    if (positionLocked) ClaudeTerracotta.copy(alpha = 0.65f)
+                                    if (positionLocked) SkyzGlassBlue.copy(alpha = 0.75f)
                                     else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
                                 ),
                                 shadowElevation = 6.dp,
@@ -661,7 +671,7 @@ fun FloatingSwitcherWidget(
                                             .width(3.dp * hs)
                                             .height(18.dp * hs)
                                             .clip(CircleShape)
-                                            .background(if (positionLocked) ClaudeTerracotta else ClaudeTerracotta.copy(alpha = 0.75f))
+                                            .background(if (positionLocked) SkyzGlassDeep else SkyzGlassBlue)
                                     )
                                     Column(
                                         modifier = Modifier
@@ -677,14 +687,14 @@ fun FloatingSwitcherWidget(
                                                 tapOpensOverview -> L.components.floatingSwitcherWidget.openPageOverview
                                                 else -> L.components.floatingSwitcherWidget.expandSwitcher
                                             },
-                                            tint = ClaudeTerracotta,
+                                            tint = SkyzGlassBlue,
                                             modifier = Modifier.size(14.dp * hs)
                                         )
                                         if (positionLocked) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Lock,
                                                 contentDescription = null,
-                                                tint = ClaudeTerracotta,
+                                                tint = SkyzGlassBlue,
                                                 modifier = Modifier.size(10.dp * hs)
                                             )
                                         }
@@ -714,11 +724,31 @@ fun FloatingSwitcherWidget(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
+                            val edgeDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                             Surface(
-                                shape = RoundedCornerShape(24.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
-                                shadowElevation = 8.dp
+                                shape = RoundedCornerShape(26.dp),
+                                color = Color.Transparent,
+                                border = BorderStroke(
+                                    1.2.dp,
+                                    Brush.verticalGradient(
+                                        if (edgeDark) listOf(Color.White.copy(alpha = 0.30f), SkyzGlassLight.copy(alpha = 0.32f), Color.White.copy(alpha = 0.10f))
+                                        else listOf(Color.White.copy(alpha = 0.96f), SkyzGlassLight.copy(alpha = 0.40f), Color.White.copy(alpha = 0.65f))
+                                    )
+                                ),
+                                modifier = Modifier
+                                    .shadow(
+                                        elevation = 14.dp,
+                                        shape = RoundedCornerShape(26.dp),
+                                        ambientColor = SkyzGlassBlue.copy(alpha = 0.25f),
+                                        spotColor = SkyzGlassBlue.copy(alpha = 0.35f)
+                                    )
+                                    .background(
+                                        brush = Brush.verticalGradient(
+                                            if (edgeDark) listOf(Color(0xE60F172A), Color(0xDC0C1D36))
+                                            else listOf(Color(0xF2F7FBFF), Color(0xE8E3F2FF))
+                                        ),
+                                        shape = RoundedCornerShape(26.dp)
+                                    )
                             ) {
                                 if (isVertical) {
                                     Column(
@@ -776,11 +806,32 @@ fun FloatingSwitcherWidget(
                 } else {
                     // Solid fill with a single shadow: a see-through fill let the shadow underneath show through as a
                     // second, smaller circle behind the arrow
+                    val pillDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                    val pillShape = if (!isExpanded) CircleShape else RoundedCornerShape(26.dp)
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
-                        shadowElevation = 8.dp
+                        shape = pillShape,
+                        color = Color.Transparent,
+                        border = BorderStroke(
+                            1.3.dp,
+                            Brush.verticalGradient(
+                                if (pillDark) listOf(Color.White.copy(alpha = 0.34f), SkyzGlassLight.copy(alpha = 0.38f), Color.White.copy(alpha = 0.12f))
+                                else listOf(Color.White.copy(alpha = 0.98f), SkyzGlassLight.copy(alpha = 0.45f), Color.White.copy(alpha = 0.72f))
+                            )
+                        ),
+                        modifier = Modifier
+                            .shadow(
+                                elevation = if (!isExpanded) 14.dp else 16.dp,
+                                shape = pillShape,
+                                ambientColor = SkyzGlassBlue.copy(alpha = 0.28f),
+                                spotColor = SkyzGlassBlue.copy(alpha = 0.42f)
+                            )
+                            .background(
+                                brush = Brush.verticalGradient(
+                                    if (pillDark) listOf(Color(0xE60D1B2A), Color(0xDC082038))
+                                    else listOf(Color(0xF5F8FCFF), Color(0xE6DEF0FF))
+                                ),
+                                shape = pillShape
+                            )
                     ) {
                         if (!isExpanded) {
                             // Collapsed Compact Pill with the chosen icon (by default not an arrow, so it can't be mistaken for
@@ -805,15 +856,25 @@ fun FloatingSwitcherWidget(
                                             CustomAccessibilityAction(L.common.back) { onNavigateBack(); true }
                                         )
                                     }
-                                    .size(44.dp),
+                                    .size(46.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = pillIcon,
-                                    contentDescription = if (tapOpensOverview) L.components.floatingSwitcherWidget.openPageOverview else L.components.floatingSwitcherWidget.expandSwitcher,
-                                    tint = ClaudeTerracotta,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                val pillCd = if (tapOpensOverview) L.components.floatingSwitcherWidget.openPageOverview else L.components.floatingSwitcherWidget.expandSwitcher
+                                if (handleIconOverride == null && handleIcon == "spark") {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.ic_switcher_3d_glass),
+                                        contentDescription = pillCd,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(30.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = pillIcon,
+                                        contentDescription = pillCd,
+                                        tint = SkyzGlassBlue,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
                                 if (positionLocked) {
                                     Box(
                                         modifier = Modifier
@@ -821,7 +882,7 @@ fun FloatingSwitcherWidget(
                                             .padding(bottom = 2.dp)
                                             .size(12.dp)
                                             .clip(CircleShape)
-                                            .background(ClaudeTerracotta),
+                                            .background(SkyzGlassBlue),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -908,11 +969,27 @@ private fun FloatingSwitcherItemButton(
 ) {
     Surface(
         shape = CircleShape,
-        color = if (isSelected) ClaudeTerracotta.copy(alpha = 0.20f) else Color.Transparent,
-        border = if (isSelected) BorderStroke(1.dp, ClaudeTerracotta.copy(alpha = 0.5f)) else null,
+        color = Color.Transparent,
+        border = if (isSelected) BorderStroke(
+            1.dp,
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.85f), SkyzGlassLight.copy(alpha = 0.5f)))
+        ) else null,
         modifier = modifier
             .size(36.dp)
+            .then(
+                if (isSelected) Modifier.shadow(
+                    elevation = 8.dp,
+                    shape = CircleShape,
+                    ambientColor = SkyzGlassBlue.copy(alpha = 0.35f),
+                    spotColor = SkyzGlassBlue.copy(alpha = 0.50f)
+                ) else Modifier
+            )
             .clip(CircleShape)
+            .then(
+                if (isSelected) Modifier.background(
+                    Brush.verticalGradient(listOf(SkyzGlassLight, SkyzGlassBlue, SkyzGlassDeep))
+                ) else Modifier
+            )
             // TalkBack: the page shown now reads "Selected"
             .semantics { selected = isSelected }
             .combinedClickable(
@@ -925,8 +1002,8 @@ private fun FloatingSwitcherItemButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                modifier = Modifier.size(20.dp)
+                tint = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                modifier = Modifier.size(19.dp)
             )
         }
     }

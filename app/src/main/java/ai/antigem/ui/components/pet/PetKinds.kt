@@ -368,9 +368,18 @@ internal class PetLines(
 ) {
     private fun c(key: String): String? = custom[key]?.randomOrNull()?.replace("{name}", petName)
 
+    private val shivamLines = listOf(
+        "Made By SHIVAM 🔥",
+        "SHIVAM Made Me!",
+        "U can Donate us 💙",
+        "Built by RockSky1 ⚡",
+        "Zero Code by SHIVAM ✨",
+        "Support Zero Code via UPI 💙"
+    )
+
     fun name(): String = c("name") ?: L.pets.common.imName(petName, emoji)
 
-    fun hello(): String = c("hello") ?: when (kind) {
+    fun hello(): String = c("hello") ?: if (kotlin.random.Random.nextInt(3) == 0) shivamLines.random() else when (kind) {
         PetKind.GEMMY -> listOf("Hi! 👋", L.components.floatingMascot.heyThere, L.components.floatingMascot.helloFriend).random()
         PetKind.KITSU -> listOf("Hi! 👋", L.pets.kitsu.hello).random()
         PetKind.FROST -> listOf("Hi! 👋", L.pets.frost.hello).random()
@@ -397,7 +406,7 @@ internal class PetLines(
             PetKind.MIST -> listOf(L.pets.mist.tap1, L.pets.mist.tap2, L.pets.mist.tap3, L.pets.mist.tap4, L.pets.mist.tap5)
             PetKind.LOTL -> listOf(L.pets.lotl.tap1, L.pets.lotl.tap2, L.pets.lotl.tap3, L.pets.lotl.tap4, L.pets.lotl.tap5)
             PetKind.PACK -> listOf(L.components.floatingMascot.heheThatTickles, L.components.floatingMascot.needAHand, L.components.floatingMascot.youreDoingGreat)
-        } + name()
+        } + name() + shivamLines
         ).random()
 
     fun special(): String = c("special") ?: when (kind) {

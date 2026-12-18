@@ -55,6 +55,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -145,7 +153,7 @@ private fun StoreScreen(catalogUrl: String, onBack: () -> Unit) {
                 title = {
                     Column {
                         Text(L.miniapps.miniAppStoreActivity.getMiniApps, modifier = Modifier.semantics { heading() })
-                        Text(catalog?.name ?: MiniAppStore.REPO, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(catalog?.name ?: "Zero Code mini apps", style = MaterialTheme.typography.labelSmall, color = Color(0xFF0EA5E9), fontWeight = FontWeight.Medium)
                     }
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L.common.back) } },
@@ -217,28 +225,113 @@ private fun StoreScreen(catalogUrl: String, onBack: () -> Unit) {
 }
 
 @Composable
+private fun GlassStoreActionPill(
+    label: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val skyLight = Color(0xFF38BDF8)
+    val skyBlue = Color(0xFF0EA5E9)
+    val skyDeep = Color(0xFF0284C7)
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .shadow(
+                elevation = if (primary) 8.dp else 3.dp,
+                shape = shape,
+                ambientColor = skyBlue.copy(alpha = if (primary) 0.35f else 0.14f),
+                spotColor = skyBlue.copy(alpha = if (primary) 0.48f else 0.20f)
+            )
+            .clip(shape)
+            .background(
+                if (primary) Brush.verticalGradient(listOf(skyLight, skyBlue, skyDeep))
+                else Brush.verticalGradient(
+                    if (isDark) listOf(Color(0x40FFFFFF), Color(0x1E0EA5E9))
+                    else listOf(Color(0xFFFFFFFF), Color(0xFFEAF6FF))
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    if (primary) listOf(Color.White.copy(alpha = 0.78f), skyLight.copy(alpha = 0.45f))
+                    else listOf(Color.White.copy(alpha = if (isDark) 0.32f else 0.95f), skyBlue.copy(alpha = 0.38f))
+                ),
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = if (primary) Color.White else if (isDark) Color(0xFFE0F2FE) else skyDeep
+        )
+    }
+}
+
+@Composable
 private fun StoreCard(e: MiniAppStore.Entry, state: MiniAppStore.State, detail: String?, onInstall: () -> Unit, onOpen: () -> Unit, onReplace: () -> Unit) {
     val context = LocalContext.current
     val perms = remember(e) { MiniAppStore.permissionTitles(e) }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val skyBlue = Color(0xFF0EA5E9)
+    val skyLight = Color(0xFF38BDF8)
+    val cardShape = RoundedCornerShape(22.dp)
+    Card(
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = BorderStroke(
+            1.1.dp,
+            Brush.verticalGradient(
+                if (isDark) listOf(Color.White.copy(alpha = 0.24f), skyLight.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))
+                else listOf(Color.White.copy(alpha = 0.96f), skyLight.copy(alpha = 0.32f), Color.White.copy(alpha = 0.65f))
+            )
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 10.dp,
+                shape = cardShape,
+                ambientColor = skyBlue.copy(alpha = if (isDark) 0.22f else 0.14f),
+                spotColor = skyBlue.copy(alpha = if (isDark) 0.30f else 0.20f)
+            )
+            .background(
+                brush = Brush.verticalGradient(
+                    if (isDark) listOf(Color(0xE60F1C2E), Color(0xDC0B1726))
+                    else listOf(Color(0xF5F8FCFF), Color(0xE8EAF5FF))
+                ),
+                shape = cardShape
+            )
+    ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // the icon (or its letter) is decoration: the name is read next to it
-                Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .shadow(4.dp, RoundedCornerShape(16.dp), ambientColor = skyBlue.copy(alpha = 0.25f), spotColor = skyBlue.copy(alpha = 0.32f))
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .border(1.dp, Color.White.copy(alpha = if (isDark) 0.25f else 0.85f), RoundedCornerShape(16.dp))
+                        .clearAndSetSemantics { },
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(e.name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     if (e.iconUrl != null) AsyncImage(model = e.iconUrl, contentDescription = null, modifier = Modifier.size(56.dp))
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(e.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                    Text(e.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
                     Text("${e.developer} · ${e.version} · ${Formatter.formatShortFileSize(context, e.size)}",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.padding(start = 8.dp)) {
                     when (state) {
-                        MiniAppStore.State.INSTALL -> FilledTonalButton(onClick = onInstall) { Text(L.common.install) }
-                        MiniAppStore.State.UPDATE -> Button(onClick = onInstall) { Text(L.common.update) }
-                        MiniAppStore.State.OPEN -> OutlinedButton(onClick = onOpen) { Text(L.common.open) }
-                        MiniAppStore.State.DEV_COPY -> OutlinedButton(onClick = onReplace) { Text(L.common.replace) }
+                        MiniAppStore.State.INSTALL -> GlassStoreActionPill(L.common.install, primary = true, onClick = onInstall)
+                        MiniAppStore.State.UPDATE -> GlassStoreActionPill(L.common.update, primary = true, onClick = onInstall)
+                        MiniAppStore.State.OPEN -> GlassStoreActionPill(L.common.open, primary = false, onClick = onOpen)
+                        MiniAppStore.State.DEV_COPY -> GlassStoreActionPill(L.common.replace, primary = false, onClick = onReplace)
                         MiniAppStore.State.OTHER_DEVELOPER -> {}
                     }
                 }
@@ -255,7 +348,7 @@ private fun StoreCard(e: MiniAppStore.Entry, state: MiniAppStore.State, detail: 
             }
             note?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace,
-                    color = if (state == MiniAppStore.State.OTHER_DEVELOPER || state == MiniAppStore.State.DEV_COPY) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    color = if (state == MiniAppStore.State.OTHER_DEVELOPER || state == MiniAppStore.State.DEV_COPY) MaterialTheme.colorScheme.error else skyBlue,
                     modifier = Modifier.padding(top = 6.dp))
             }
         }

@@ -69,6 +69,7 @@ fun ZeroCodeVideoSplashOverlay() {
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     TextureView(ctx).apply {
+                        val textureView = this@apply
                         isOpaque = true
                         surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                             override fun onSurfaceTextureAvailable(
@@ -77,7 +78,6 @@ fun ZeroCodeVideoSplashOverlay() {
                                 height: Int
                             ) {
                                 runCatching {
-                                    val textureView = this@apply
                                     val surface = Surface(surfaceTexture)
                                     val uri = Uri.parse("android.resource://${context.packageName}/${R.raw.zero_code_splash}")
                                     val mp = MediaPlayer().apply {
@@ -118,7 +118,7 @@ fun ZeroCodeVideoSplashOverlay() {
                             ) {
                                 val mp = mediaPlayerRef ?: return
                                 if (mp.videoWidth > 0 && mp.videoHeight > 0 && width > 0 && height > 0) {
-                                    applyCenterCrop(this@apply, width, height, mp.videoWidth, mp.videoHeight)
+                                    applyCenterCrop(textureView, width, height, mp.videoWidth, mp.videoHeight)
                                 }
                             }
 

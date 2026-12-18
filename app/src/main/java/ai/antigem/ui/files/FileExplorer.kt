@@ -492,6 +492,16 @@ fun FileExplorer(
         OpenChoice.IDE -> if (ideAvailable) openInIde(e) else openExternal(e)
         OpenChoice.EXTERNAL -> openExternal(e)
         OpenChoice.PREVIEW -> preview(e)
+        OpenChoice.SAVE -> scope.launch {
+            val uriRes = FileOpener.uriFor(context, e.path, e.size) { }
+            uriRes.onSuccess { uri ->
+                val res = saveUriToDownloads(context, uri, e.name)
+                if (res.isSuccess) AppToastHelper.showToast("Saved to Downloads/Zero Code/${res.getOrNull()}", ChatToastType.SUCCESS)
+                else AppToastHelper.showToast(res.exceptionOrNull()?.message ?: "Could not save ${e.name}", ChatToastType.ERROR)
+            }.onFailure {
+                AppToastHelper.showToast(it.message ?: "Could not save ${e.name}", ChatToastType.ERROR)
+            }
+        }
         OpenChoice.SHARE -> shareOne(e)
     }
 

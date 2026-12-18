@@ -302,9 +302,11 @@ internal fun openOptionsFor(entry: ExplorerEntry, ideAvailable: Boolean, content
         FileKinds.isBrowsableArchive(entry.name) -> OpenOption(OpenChoice.PREVIEW, Icons.Outlined.Inventory2, L.files.explorerDialogs.viewContents, L.files.explorerDialogs.seeWhatIsInsideThenExtract, recommended = k == FileKind.ARCHIVE)
         else -> null
     }
+    // audio files (MP3, WAV, OGG, M4A, FLAC, etc.) get a direct Save to Downloads option
+    val save = if (k == FileKind.AUDIO) OpenOption(OpenChoice.SAVE, Icons.Outlined.Download, "Save to Downloads", "Save audio to Downloads/Zero Code", recommended = false) else null
     // sending the file to another app is always offered, last
     val share = OpenOption(OpenChoice.SHARE, Icons.Outlined.Share, L.common.share, L.files.explorerDialogs.sendItToAnotherApp, recommended = false)
-    val list = listOfNotNull(ide, preview, external, share)
+    val list = listOfNotNull(ide, preview, external, save, share)
     // exactly one recommendation, and it goes first
     val rec = list.firstOrNull { it.recommended } ?: list.first()
     return listOf(rec.copy(recommended = true)) + list.filter { it !== rec }.map { it.copy(recommended = false) }
@@ -336,7 +338,7 @@ internal fun OpenWithSheet(
             Spacer(Modifier.height(14.dp))
             options.forEach { o ->
                 Surface(
-                    onClick = { onChoose(o.choice, remember && ext.isNotBlank() && o.choice != OpenChoice.SHARE) },
+                    onClick = { onChoose(o.choice, remember && ext.isNotBlank() && o.choice != OpenChoice.SHARE && o.choice != OpenChoice.SAVE) },
                     shape = RoundedCornerShape(16.dp),
                     color = if (o.recommended) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceContainerLow,
                     border = if (o.recommended) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)) else null,

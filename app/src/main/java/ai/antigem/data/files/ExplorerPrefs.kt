@@ -13,7 +13,7 @@ enum class SortBy(private val labelText: () -> String) { NAME({ L.files.explorer
 }
 
 /** [SHARE] is never remembered as a file type's default: it sends the file, it does not open it. */
-enum class OpenChoice(private val labelText: () -> String) { IDE({ L.files.explorerPrefs.codeEditor }), EXTERNAL({ L.files.explorerPrefs.otherApp }), PREVIEW({ L.files.explorerPrefs.preview }), SHARE({ L.files.explorerPrefs.share });
+enum class OpenChoice(private val labelText: () -> String) { IDE({ L.files.explorerPrefs.codeEditor }), EXTERNAL({ L.files.explorerPrefs.otherApp }), PREVIEW({ L.files.explorerPrefs.preview }), SAVE({ "Save to Downloads" }), SHARE({ L.files.explorerPrefs.share });
     val label: String get() = labelText()
 }
 

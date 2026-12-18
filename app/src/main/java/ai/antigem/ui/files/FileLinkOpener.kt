@@ -114,6 +114,7 @@ class FileLinkOpener internal constructor(private val context: Context, private 
             // the sheet already warned when it is not text, so no second question
             OpenChoice.IDE -> openInIde(f, force = true)
             OpenChoice.EXTERNAL -> openExternal(f)
+            OpenChoice.SAVE -> saveToDownloads(f)
             OpenChoice.SHARE -> share(f)
             OpenChoice.PREVIEW -> when (FileKinds.of(f.name)) {
                 FileKind.MARKDOWN -> onPreviewMarkdown(f.path)
@@ -121,6 +122,22 @@ class FileLinkOpener internal constructor(private val context: Context, private 
                 FileKind.IMAGE -> image = f
                 else -> archive = f
             }
+        }
+    }
+
+    private suspend fun saveToDownloads(f: FileProbe.Result.Found) {
+        busy = "Saving ${f.name}…"
+        progress = null
+        val uri = try { uriOf(f) } finally { busy = null }
+        uri.onSuccess { srcUri ->
+            val ok = saveUriToDownloads(context, srcUri, f.name, f.mime)
+            if (ok.isSuccess) {
+                AppToastHelper.showToast("Saved to Downloads/Zero Code/${ok.getOrNull()}", ChatToastType.SUCCESS)
+            } else {
+                toast(ok.exceptionOrNull()?.message ?: "Could not save ${f.name}")
+            }
+        }.onFailure {
+            toast(it.message ?: "Could not save ${f.name}")
         }
     }
 
@@ -296,6 +313,64 @@ private fun BusyDialog(label: String, progress: Float?, onCancel: () -> Unit) {
                 }
                 TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End).padding(top = 6.dp)) { Text(L.common.cancel) }
             }
+        }
+    }
+}
+
+/** Copies any readable content URI (e.g. MP3/audio/media) into `Downloads/Zero Code`. */
+internal suspend fun saveUriToDownloads(
+    context: Context,
+    srcUri: android.net.Uri,
+    fileName: String,
+    contentMime: String? = null
+): Result<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    runCatching {
+        val ext = fileName.substringAfterLast('.', "").lowercase()
+        val mime = contentMime?.takeIf { it.isNotBlank() && it != "application/octet-stream" }
+            ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            ?: when (ext) {
+                "mp3" -> "audio/mpeg"
+                "wav" -> "audio/wav"
+                "ogg", "opus" -> "audio/ogg"
+                "m4a", "aac" -> "audio/mp4"
+                "flac" -> "audio/flac"
+                else -> "application/octet-stream"
+            }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, mime)
+                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "${android.os.Environment.DIRECTORY_DOWNLOADS}/Zero Code")
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val target = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("Could not create file in Downloads")
+            try {
+                resolver.openOutputStream(target)?.use { out ->
+                    resolver.openInputStream(srcUri)?.use { inp -> inp.copyTo(out) }
+                        ?: throw IllegalStateException("Could not read $fileName")
+                } ?: throw IllegalStateException("Could not write to Downloads")
+                values.clear()
+                values.put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(target, values, null, null)
+            } catch (e: Throwable) {
+                resolver.delete(target, null, null)
+                throw e
+            }
+            fileName
+        } else {
+            val dir = java.io.File(
+                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
+                "Zero Code"
+            )
+            if (!dir.exists()) dir.mkdirs()
+            val outFile = java.io.File(dir, fileName)
+            context.contentResolver.openInputStream(srcUri)?.use { inp ->
+                outFile.outputStream().use { out -> inp.copyTo(out) }
+            } ?: throw IllegalStateException("Could not read $fileName")
+            android.media.MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), arrayOf(mime), null)
+            fileName
         }
     }
 }

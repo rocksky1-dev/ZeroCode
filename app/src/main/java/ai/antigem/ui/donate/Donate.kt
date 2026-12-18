@@ -1,24 +1,23 @@
 package ai.antigem.ui.donate
 
 import ai.antigem.i18n.L
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
+import android.widget.Toast
 
 /**
- * Where donations go (Settings → Donate), and when the one-time "Is AntiGem being good to you?" ask may show.
- *
- * The ask comes after an agent reply finishes, never at start-up: not before [WAIT_MS] after the app first got here
- * (a fresh install and an update alike) and not before replies finished on [MIN_DAYS_USED] different days. "Maybe
- * later" (or closing it) asks again after [AGAIN_AFTER_MS], at most [MAX_ASKS] times in all; any other answer ends it.
- * Nothing here runs at start-up; the few values are in a small prefs file of their own.
+ * Where donations go (Settings → Donate): direct UPI support for SHIVAM KUMAR (Zero Code),
+ * and when the optional one-time support ask may show.
  */
 object Donate {
-    /**
-     * Turn on once the donate page (buymemomo.com/antigem) is verified and public. While off, release builds show no
-     * Donate row or page in Settings and never ask; debug builds always have it, to try it out.
-     */
+    const val UPI_NAME = "SHIVAM KUMAR"
+    const val UPI_ID = "shivamkr1@nyes"
+    const val UPI_URL = "upi://pay?pa=shivamkr1@nyes&pn=SHIVAM%20KUMAR&cu=INR"
+
     private const val LINK_VERIFIED = true
 
     /** Whether the Donate page and the ask exist in this build. */
@@ -28,7 +27,7 @@ object Donate {
 
     /** Every way to donate, in the order the Donate page shows them; the first is also the ask's button. */
     val links: List<Link> = listOf(
-        Link("🥟", { L.donate.page.buyMeAMomo }, "buymemomo.com/antigem", "https://buymemomo.com/antigem"),
+        Link("💙", { "Support via UPI" }, UPI_ID, UPI_URL),
     )
 
     const val CONTRIBUTORS_URL = "https://github.com/rocksky1-dev/ZeroCode/graphs/contributors"
@@ -51,6 +50,23 @@ object Donate {
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    fun copyUpiId(context: Context) {
+        runCatching {
+            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cb.setPrimaryClip(ClipData.newPlainText("Zero Code UPI ID", UPI_ID))
+            Toast.makeText(context, "UPI ID copied: $UPI_ID", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun openUpi(context: Context) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UPI_URL)))
+        }.onFailure {
+            copyUpiId(context)
+            Toast.makeText(context, "No UPI app found — UPI ID copied!", Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** Whether the ask may still come some day (not answered, not asked [MAX_ASKS] times). Disk: off the main thread. */
     fun stillAsking(context: Context): Boolean {
         if (!enabled) return false
@@ -58,10 +74,6 @@ object Donate {
         return !p.getBoolean(K_DONE, false) && p.getInt(K_ASKED, 0) < MAX_ASKS
     }
 
-    /**
-     * A reply just finished: counts today as a day of use (once a day), starts the clock the first time, and says
-     * whether the ask is due now. Disk: off the main thread.
-     */
     fun replyFinished(context: Context): Boolean {
         val p = prefs(context)
         val now = System.currentTimeMillis()
@@ -83,18 +95,20 @@ object Donate {
             now >= p.getLong(K_NEXT, 0L)
     }
 
-    /** The ask is on screen: one of the [MAX_ASKS], and the next one no sooner than [AGAIN_AFTER_MS]. */
     fun asked(context: Context) {
         val p = prefs(context)
         p.edit().putInt(K_ASKED, p.getInt(K_ASKED, 0) + 1).putLong(K_NEXT, System.currentTimeMillis() + AGAIN_AFTER_MS).apply()
     }
 
-    /** Answered (donated, "broke too", or not happy): never asked again. */
     fun answered(context: Context) {
         prefs(context).edit().putBoolean(K_DONE, true).apply()
     }
 
     fun open(context: Context, url: String) {
+        if (url.startsWith("upi://")) {
+            openUpi(context)
+            return
+        }
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 

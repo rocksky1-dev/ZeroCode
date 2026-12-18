@@ -55,6 +55,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -684,17 +685,28 @@ fun ChatInputBar(
 
             // Claude-style unified rounded input card
             val cardColor = AppColors.card
+            val glassCardShape = RoundedCornerShape(26.dp)
+            val glassRimBrush = Brush.linearGradient(
+                colors = if (isDark) {
+                    listOf(Color.White.copy(alpha = 0.34f), Color(0xFF38BDF8).copy(alpha = 0.36f), Color.White.copy(alpha = 0.08f))
+                } else {
+                    listOf(Color.White.copy(alpha = 0.90f), Color(0xFF38BDF8).copy(alpha = 0.38f), Color.White.copy(alpha = 0.45f))
+                }
+            )
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (expanded) Modifier.weight(1f) else Modifier),
-                shape = RoundedCornerShape(24.dp),
-                color = if (hasThemeWallpaper()) cardColor.copy(alpha = cardColor.alpha * 0.72f) else cardColor,
+                    .then(if (expanded) Modifier.weight(1f) else Modifier)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = glassCardShape,
+                        ambientColor = Color(0xFF0EA5E9).copy(alpha = if (isDark) 0.24f else 0.16f),
+                        spotColor = Color(0xFF00D4FF).copy(alpha = if (isDark) 0.28f else 0.20f)
+                    ),
+                shape = glassCardShape,
+                color = if (hasThemeWallpaper()) cardColor.copy(alpha = cardColor.alpha * 0.78f) else cardColor.copy(alpha = if (isDark) 0.86f else 0.90f),
                 contentColor = contentColorFor(cardColor),
-                border = BorderStroke(
-                    1.dp,
-                    if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                )
+                border = BorderStroke(1.1.dp, glassRimBrush)
             ) {
                 if (isRecordingAudio) {
                     val infiniteTransition = rememberInfiniteTransition(label = "recPulse")
@@ -986,7 +998,7 @@ fun ChatInputBar(
                         state = textFieldState,
                         placeholder = {
                             Text(
-                                text = L.components.chatInputBar.replyToValue(selectedModel.displayName.split(" ").firstOrNull() ?: L.components.chatInputBar.gemini),
+                                text = "Reply to Zero Code…",
                                 fontSize = 15.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
                             )
@@ -1277,16 +1289,21 @@ fun ChatInputBar(
                         Surface(
                             onClick = onAttachClick,
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.background,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
-                            modifier = Modifier.size(34.dp)
+                            color = if (isDark) Color(0xFF0E2942).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.78f),
+                            border = BorderStroke(
+                                1.dp,
+                                Brush.linearGradient(listOf(Color.White.copy(alpha = if (isDark) 0.35f else 0.92f), Color(0xFF38BDF8).copy(alpha = 0.36f)))
+                            ),
+                            modifier = Modifier
+                                .size(36.dp)
+                                .shadow(4.dp, CircleShape, ambientColor = Color(0xFF0EA5E9).copy(alpha = 0.16f), spotColor = Color(0xFF38BDF8).copy(alpha = 0.22f))
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Outlined.Add,
                                     contentDescription = L.components.chatInputBar.addAttachments,
-                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                                    modifier = Modifier.size(19.dp)
+                                    tint = if (isDark) Color(0xFF7DD3FC) else Color(0xFF0284C7),
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -1304,11 +1321,11 @@ fun ChatInputBar(
                                     keyboardController?.hide()
                                     onOpenModelSelector()
                                 },
-                                shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.background,
+                                shape = RoundedCornerShape(20.dp),
+                                color = if (isDark) Color(0xFF0E2942).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.78f),
                                 border = BorderStroke(
                                     1.dp,
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                    Brush.linearGradient(listOf(Color.White.copy(alpha = if (isDark) 0.32f else 0.90f), Color(0xFF38BDF8).copy(alpha = 0.34f)))
                                 )
                             ) {
                                 Row(
@@ -1341,19 +1358,25 @@ fun ChatInputBar(
                                         val badgeColor = ai.antigem.ui.models.quotaLeftColor(left)
                                         Box(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(badgeColor.copy(alpha = 0.15f))
+                                                .shadow(4.dp, RoundedCornerShape(50), ambientColor = badgeColor.copy(alpha = 0.35f), spotColor = badgeColor.copy(alpha = 0.45f))
+                                                .clip(RoundedCornerShape(50))
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        listOf(badgeColor.copy(alpha = 0.95f), badgeColor.copy(alpha = 0.78f))
+                                                    )
+                                                )
+                                                .border(BorderStroke(0.8.dp, Color.White.copy(alpha = 0.65f)), RoundedCornerShape(50))
                                                 // TalkBack: "48.8% left" / "75% left this week" instead of "7 d 75%"
                                                 .clearAndSetSemantics {
                                                     contentDescription = if (quota?.pillIsWeekly == true) L.components.a11y.quotaLeftWeekly(pctText) else L.components.a11y.quotaLeft(pctText)
                                                 }
-                                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                                .padding(horizontal = 7.dp, vertical = 2.dp)
                                         ) {
                                             Text(
                                                 text = if (quota?.pillIsWeekly == true) "7d $pctText" else pctText,
                                                 fontSize = 9.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = badgeColor
+                                                color = Color.White
                                             )
                                         }
                                     }
@@ -1374,13 +1397,15 @@ fun ChatInputBar(
                             Surface(
                                 onClick = onStartVoiceCall,
                                 shape = CircleShape,
-                                color = if (voiceCallActive) GeminiBlue else MaterialTheme.colorScheme.background,
+                                color = if (voiceCallActive) Color(0xFF0EA5E9) else if (isDark) Color(0xFF0E2942).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.78f),
                                 border = BorderStroke(
                                     1.dp,
-                                    if (voiceCallActive) GeminiBlue else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                    if (voiceCallActive) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), Color(0xFF00D4FF)))
+                                    else Brush.linearGradient(listOf(Color.White.copy(alpha = if (isDark) 0.35f else 0.92f), Color(0xFF38BDF8).copy(alpha = 0.36f)))
                                 ),
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(36.dp)
+                                    .shadow(4.dp, CircleShape, ambientColor = Color(0xFF0EA5E9).copy(alpha = 0.16f), spotColor = Color(0xFF38BDF8).copy(alpha = 0.22f))
                                     .then(if (voiceCallActive) Modifier.semantics { stateDescription = L.common.active } else Modifier)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -1406,13 +1431,15 @@ fun ChatInputBar(
                                     }
                                 },
                                 shape = CircleShape,
-                                color = if (isLiveDictating) GeminiBlue.copy(alpha = 0.15f) else MaterialTheme.colorScheme.background,
+                                color = if (isLiveDictating) Color(0xFF0EA5E9).copy(alpha = 0.22f) else if (isDark) Color(0xFF0E2942).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.78f),
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isLiveDictating) GeminiBlue.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                    if (isLiveDictating) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), Color(0xFF00D4FF)))
+                                    else Brush.linearGradient(listOf(Color.White.copy(alpha = if (isDark) 0.35f else 0.92f), Color(0xFF38BDF8).copy(alpha = 0.36f)))
                                 ),
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(36.dp)
+                                    .shadow(4.dp, CircleShape, ambientColor = Color(0xFF0EA5E9).copy(alpha = 0.16f), spotColor = Color(0xFF38BDF8).copy(alpha = 0.22f))
                                     .then(if (isLiveDictating) Modifier.semantics { stateDescription = L.common.active } else Modifier)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -1508,9 +1535,9 @@ fun ChatInputBar(
                                 }
                             }
                         } else {
-                            // Claude-style Microphone Voice Recorder Button
-                            val voiceBgColor = ai.antigem.theme.AppColors.onBackground
-                            val voiceIconColor = ai.antigem.theme.AppColors.background
+                            // Zero Code iOS 27 3D Glass Skyz Blue Microphone Button
+                            val voiceBgColor = Color(0xFF0EA5E9)
+                            val voiceIconColor = Color.White
 
                             Surface(
                                 onClick = {
