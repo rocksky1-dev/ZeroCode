@@ -320,10 +320,11 @@ object ThemeTokens {
 
 /** The themes that come with the app. */
 object BuiltInThemes {
-    const val LIGHT_DEFAULT = "zero_orange_glass_light"
-    const val DARK_DEFAULT = "zero_orange_glass_dark"
+    const val LIGHT_DEFAULT = "zero_skyz_blue_glass_light"
+    const val DARK_DEFAULT = "zero_skyz_blue_glass_dark"
     /** The original AntiGem dark look (no longer the default; the id stays so a saved choice still finds it). */
     private const val ANTIGEM_DARK = "antigem_dark"
+    private const val ANTIGEM_LIGHT = "antigem_light"
 
     /** How many themes at the top of each side's list are marked as recommended (the first is the default). */
     const val RECOMMENDED_COUNT = 3
@@ -333,7 +334,7 @@ object BuiltInThemes {
 
     /** The original AntiGem look, exactly as before themes existed (other Material slots stay at Material's defaults). */
     private fun antigem(dark: Boolean) = AppTheme(
-        id = if (dark) ANTIGEM_DARK else LIGHT_DEFAULT,
+        id = if (dark) ANTIGEM_DARK else ANTIGEM_LIGHT,
         name = if (dark) L.theme.appTheme.amberNight else L.theme.appTheme.porcelain,
         dark = dark, builtIn = true,
         about = if (dark) L.theme.appTheme.antigemsOriginalWarmDarkLookWith else L.theme.appTheme.antigemsOriginalCleanLightLookWith,
@@ -437,61 +438,61 @@ object BuiltInThemes {
     }
 
 
-    /** Zero Code default dark theme: vivid Orange Gradient with smooth iOS 27 3D liquid glass depth. */
-    private fun orangeGlassDark(): AppTheme {
+    /** Zero Code default dark theme: vivid Skyz Blue Gradient with smooth iOS 27 3D liquid glass depth. */
+    private fun skyzBlueGlassDark(): AppTheme {
         val m = mutableMapOf(
-            "background" to 0xFF100703, "surface" to 0xCC1C0E07, "card" to 0xCC26140A, "surface_variant" to 0xBF361D0F,
-            "on_background" to 0xFFFFF6EE, "on_surface" to 0xFFFFF6EE, "on_surface_variant" to 0xFFD9B8A3, "text_secondary" to 0xFFD2AE96,
-            "primary" to 0xFFFF7A18, "on_primary" to 0xFFFFFFFF, "primary_container" to 0xB84A2109, "on_primary_container" to 0xFFFFDEC2,
-            "secondary" to 0xFFFFA53B, "on_secondary" to 0xFF1E0D04, "secondary_container" to 0xA83D1D09, "on_secondary_container" to 0xFFFFE5C7,
-            "tertiary" to 0xFFFF4D1A, "on_tertiary" to 0xFFFFFFFF,
-            "accent_alt" to 0xFFFFB25E, "inverse_primary" to 0xFFFF9A40,
-            "success" to 0xFF34D399, "warning" to 0xFFFBBF24, "danger" to 0xFFFF5252, "info" to 0xFF38BDF8,
-            "error" to 0xFFE53935, "on_error" to 0xFFFFFFFF,
-            "surface_container_lowest" to 0xFF0C0502, "surface_container_low" to 0xCC160B05, "surface_container" to 0xCC24130A,
-            "surface_container_high" to 0xD430190D, "surface_container_highest" to 0xDB3D2011,
-            "outline" to 0x80FF9E5E, "outline_variant" to 0x40FFA060, "border" to 0x4DFF9C59, "fill" to 0x99351C0E,
-            "user_bubble" to 0xCC4A230D, "thinking_bg" to 0xB31E0F07,
-            "inverse_surface" to 0xFFFFE7D4, "inverse_on_surface" to 0xFF1E0E06,
-            "accent_indigo" to 0xFF818CF8, "accent_teal" to 0xFF2DD4BF, "accent_pink" to 0xFFFF6B9D,
-            "code_bg" to 0xE6140A05, "code_text" to 0xFFFFF1E4,
-            "syntax_keyword" to 0xFFFF9642, "syntax_type" to 0xFFFFD07F, "syntax_string" to 0xFF86EFAC, "syntax_number" to 0xFFFFB86B,
-            "syntax_comment" to 0xFF9C7B68, "syntax_function" to 0xFF7DD3FC, "syntax_annotation" to 0xFFFDA4AF,
-            "syntax_punctuation" to 0xFFD9C2B2, "syntax_tag" to 0xFFFF7A59, "syntax_attribute" to 0xFFFFD07F
+            "background" to 0xFF04101D, "surface" to 0xCC0A1C30, "card" to 0xCC0F2640, "surface_variant" to 0xBF143454,
+            "on_background" to 0xFFF0F8FF, "on_surface" to 0xFFF0F8FF, "on_surface_variant" to 0xFFA6CBE8, "text_secondary" to 0xFF94C0E2,
+            "primary" to 0xFF0EA5E9, "on_primary" to 0xFFFFFFFF, "primary_container" to 0xB8083B66, "on_primary_container" to 0xFFCEEFFF,
+            "secondary" to 0xFF38BDF8, "on_secondary" to 0xFF031526, "secondary_container" to 0xA80C3152, "on_secondary_container" to 0xFFD9F3FF,
+            "tertiary" to 0xFF00D4FF, "on_tertiary" to 0xFF021A2E,
+            "accent_alt" to 0xFF60D5FF, "inverse_primary" to 0xFF7DD3FC,
+            "success" to 0xFF34D399, "warning" to 0xFFFBBF24, "danger" to 0xFFFF5C72, "info" to 0xFF38BDF8,
+            "error" to 0xFFE11D48, "on_error" to 0xFFFFFFFF,
+            "surface_container_lowest" to 0xFF020B14, "surface_container_low" to 0xCC081829, "surface_container" to 0xCC0E233A,
+            "surface_container_high" to 0xD414304D, "surface_container_highest" to 0xDB1A3D61,
+            "outline" to 0x8056C4FF, "outline_variant" to 0x4038BDF8, "border" to 0x4D5AC8FA, "fill" to 0x99122F4C,
+            "user_bubble" to 0xCC0B3E6B, "thinking_bg" to 0xB3091B2E,
+            "inverse_surface" to 0xFFE0F2FE, "inverse_on_surface" to 0xFF061524,
+            "accent_indigo" to 0xFF818CF8, "accent_teal" to 0xFF22D3EE, "accent_pink" to 0xFFF472B6,
+            "code_bg" to 0xE6040E1A, "code_text" to 0xFFEBF6FF,
+            "syntax_keyword" to 0xFF38BDF8, "syntax_type" to 0xFF67E8F9, "syntax_string" to 0xFF86EFAC, "syntax_number" to 0xFFFDE68A,
+            "syntax_comment" to 0xFF6B8FAB, "syntax_function" to 0xFF7DD3FC, "syntax_annotation" to 0xFFA5B4FC,
+            "syntax_punctuation" to 0xFFB8D6EB, "syntax_tag" to 0xFF60A5FA, "syntax_attribute" to 0xFF67E8F9
         )
         ThemeTokens.derive(m, m.keys.toSet(), true)
         return AppTheme(
-            id = "zero_orange_glass_dark", name = "Orange Glass", dark = true, builtIn = true,
-            about = "Default Zero Code orange gradient with smooth 3D liquid glass depth", colors = m
+            id = "zero_skyz_blue_glass_dark", name = "Skyz Blue Glass", dark = true, builtIn = true,
+            about = "Default Zero Code Skyz blue gradient with smooth iOS 27 3D liquid glass depth", colors = m
         )
     }
 
-    /** Zero Code default light theme: sunlit Sunset Orange Gradient with frosted iOS 27 3D glass depth. */
-    private fun orangeGlassLight(): AppTheme {
+    /** Zero Code default light theme: airy Skyz Ice Blue Gradient with frosted iOS 27 3D glass depth. */
+    private fun skyzBlueGlassLight(): AppTheme {
         val m = mutableMapOf(
-            "background" to 0xFFFFF6EE, "surface" to 0xE0FFF4EB, "card" to 0xE6FFFFFF, "surface_variant" to 0xD9FFE6D1,
-            "on_background" to 0xFF1F120A, "on_surface" to 0xFF1F120A, "on_surface_variant" to 0xFF6B4D38, "text_secondary" to 0xFF75553F,
-            "primary" to 0xFFFF6600, "on_primary" to 0xFFFFFFFF, "primary_container" to 0xFFFFE1C6, "on_primary_container" to 0xFF5A2100,
-            "secondary" to 0xFFFF9500, "on_secondary" to 0xFFFFFFFF, "secondary_container" to 0xFFFFEBD6, "on_secondary_container" to 0xFF593100,
-            "tertiary" to 0xFFFF3B1F, "on_tertiary" to 0xFFFFFFFF,
-            "accent_alt" to 0xFFFF7A18, "inverse_primary" to 0xFFFFA85E,
+            "background" to 0xFFEFF7FF, "surface" to 0xE0F3F9FF, "card" to 0xE8FFFFFF, "surface_variant" to 0xD9D8ECFF,
+            "on_background" to 0xFF091B2E, "on_surface" to 0xFF091B2E, "on_surface_variant" to 0xFF385A78, "text_secondary" to 0xFF426787,
+            "primary" to 0xFF0284C7, "on_primary" to 0xFFFFFFFF, "primary_container" to 0xFFCDEAFF, "on_primary_container" to 0xFF043A5E,
+            "secondary" to 0xFF0EA5E9, "on_secondary" to 0xFFFFFFFF, "secondary_container" to 0xFFD9F2FF, "on_secondary_container" to 0xFF054266,
+            "tertiary" to 0xFF00B4D8, "on_tertiary" to 0xFFFFFFFF,
+            "accent_alt" to 0xFF0EA5E9, "inverse_primary" to 0xFF7DD3FC,
             "success" to 0xFF16A34A, "warning" to 0xFFD97706, "danger" to 0xFFDC2626, "info" to 0xFF0284C7,
             "error" to 0xFFDC2626, "on_error" to 0xFFFFFFFF,
-            "surface_container_lowest" to 0xFFFFFFFF, "surface_container_low" to 0xE8FFF8F2, "surface_container" to 0xE6FFFFFF,
-            "surface_container_high" to 0xEEFFF0E3, "surface_container_highest" to 0xF2FFE7D4,
-            "outline" to 0x73FF8533, "outline_variant" to 0x38FF8533, "border" to 0x45FF8533, "fill" to 0xB8FFEADB,
-            "user_bubble" to 0xE8FFE3CC, "thinking_bg" to 0xD9FFF0E3,
-            "inverse_surface" to 0xFF2E1A0E, "inverse_on_surface" to 0xFFFFF4EB,
-            "accent_indigo" to 0xFF6366F1, "accent_teal" to 0xFF0D9488, "accent_pink" to 0xFFEC4899,
-            "code_bg" to 0xFF1F120A, "code_text" to 0xFFFFF2E6,
-            "syntax_keyword" to 0xFFFF9A40, "syntax_type" to 0xFFFFD07F, "syntax_string" to 0xFF86EFAC, "syntax_number" to 0xFFFFB86B,
-            "syntax_comment" to 0xFF9C7B68, "syntax_function" to 0xFF7DD3FC, "syntax_annotation" to 0xFFFDA4AF,
-            "syntax_punctuation" to 0xFFD9C2B2, "syntax_tag" to 0xFFFF7A59, "syntax_attribute" to 0xFFFFD07F
+            "surface_container_lowest" to 0xFFFFFFFF, "surface_container_low" to 0xE8F6FBFF, "surface_container" to 0xE8FFFFFF,
+            "surface_container_high" to 0xEEE3F2FF, "surface_container_highest" to 0xF2D4EBFF,
+            "outline" to 0x730EA5E9, "outline_variant" to 0x380EA5E9, "border" to 0x4538BDF8, "fill" to 0xB8DDF0FF,
+            "user_bubble" to 0xE8D0EAFF, "thinking_bg" to 0xD9E4F3FF,
+            "inverse_surface" to 0xFF0B2238, "inverse_on_surface" to 0xFFEFF7FF,
+            "accent_indigo" to 0xFF6366F1, "accent_teal" to 0xFF0891B2, "accent_pink" to 0xFFEC4899,
+            "code_bg" to 0xFF0A1D30, "code_text" to 0xFFEAF5FF,
+            "syntax_keyword" to 0xFF38BDF8, "syntax_type" to 0xFF67E8F9, "syntax_string" to 0xFF86EFAC, "syntax_number" to 0xFFFDE68A,
+            "syntax_comment" to 0xFF6B8FAB, "syntax_function" to 0xFF7DD3FC, "syntax_annotation" to 0xFFA5B4FC,
+            "syntax_punctuation" to 0xFFB8D6EB, "syntax_tag" to 0xFF60A5FA, "syntax_attribute" to 0xFF67E8F9
         )
         ThemeTokens.derive(m, m.keys.toSet(), false)
         return AppTheme(
-            id = "zero_orange_glass_light", name = "Sunset Glass", dark = false, builtIn = true,
-            about = "Default Zero Code light orange gradient with frosted 3D glass depth", colors = m
+            id = "zero_skyz_blue_glass_light", name = "Skyz Ice Glass", dark = false, builtIn = true,
+            about = "Default Zero Code light Skyz blue gradient with frosted iOS 27 3D glass depth", colors = m
         )
     }
 
@@ -516,7 +517,7 @@ object BuiltInThemes {
         listOf(
             // light, best first: the first is the default and the first RECOMMENDED_COUNT are marked as recommended. The
             // themes with a wallpaper come right after the default (TEST)
-            orangeGlassLight(),
+            skyzBlueGlassLight(),
             antigem(false),
             seeded("lavender", L.theme.appTheme.lavender, L.theme.appTheme.softLilacWithAVioletAccent, false,
                 0xFFF8F6FD, 0xFFF8F6FD, 0xFFFFFFFF, 0xFFECE7F8, 0xFF241B3A, 0xFF655B7F,
@@ -583,7 +584,7 @@ object BuiltInThemes {
                 0xFF268BD2, 0xFF2AA198, 0xFF6C71C4, 0xFF859900, 0xFFB58900, 0xFFDC322F, 0xFF268BD2,
                 0xFF002B36, listOf(0xFF859900, 0xFFB58900, 0xFF2AA198, 0xFFD33682, 0xFF657B83, 0xFF268BD2, 0xFFCB4B16, 0xFF93A1A1)),
             // dark: the same
-            orangeGlassDark(),
+            skyzBlueGlassDark(),
             discord(),
             seeded("obsidian", L.theme.appTheme.obsidian, L.theme.appTheme.refinedDeepBlackWithLayeredSurfaces, true,
                 0xFF0D0E12, 0xFF0D0E12, 0xFF16181D, 0xFF1F2229, 0xFFECEDF0, 0xFF9297A3,

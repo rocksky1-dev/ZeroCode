@@ -72,9 +72,9 @@ object ThemeExtras {
 
 /** The drawn wallpaper of the theme [id], or null when it has none. */
 private fun artOf(id: String): (DrawScope.() -> Unit)? = when (id) {
-    // Zero Code default iOS 27 3D glass orange gradient themes
-    "zero_orange_glass_dark" -> DrawScope::orangeGlassDark
-    "zero_orange_glass_light" -> DrawScope::orangeGlassLight
+    // Zero Code default iOS 27 3D glass Skyz blue gradient themes
+    "zero_skyz_blue_glass_dark" -> DrawScope::skyzBlueGlassDark
+    "zero_skyz_blue_glass_light" -> DrawScope::skyzBlueGlassLight
     // dark worlds
     "starry_night" -> DrawScope::starryNight
     "nebula" -> DrawScope::nebula

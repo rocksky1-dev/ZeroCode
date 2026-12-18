@@ -155,12 +155,12 @@ class CrashActivity : SafeComponentActivity() {
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
     private companion object {
-        const val ISSUES_URL = "https://github.com/antigem/antigem/issues/new"
+        const val ISSUES_URL = "https://github.com/rocksky1-dev/ZeroCode/issues/new"
         const val MAX_URL_CHARS = 7500
     }
 }
 
-private val Terracotta = Color(0xFFD97757)
+private val Terracotta = Color(0xFF0EA5E9)
 
 @Composable
 private fun CrashScreen(

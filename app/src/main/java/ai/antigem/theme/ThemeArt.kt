@@ -688,50 +688,50 @@ private fun DrawScope.glassOrb(center: Offset, radius: Float, core: Color, edge:
     )
 }
 
-/** Zero Code Orange Glass (Dark): deep amber-obsidian base with smooth orange gradient and iOS 27 3D glass orbs. */
-internal fun DrawScope.orangeGlassDark() {
+/** Zero Code Skyz Blue Glass (Dark): deep sapphire-midnight base with vivid Skyz blue gradient and iOS 27 3D glass orbs. */
+internal fun DrawScope.skyzBlueGlassDark() {
     drawRect(
         brush = Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to Color(0xFF1A0B04),
-                0.38f to Color(0xFF120804),
-                0.76f to Color(0xFF180A04),
-                1.0f to Color(0xFF281005)
+                0.0f to Color(0xFF061B33),
+                0.38f to Color(0xFF04101D),
+                0.76f to Color(0xFF06182C),
+                1.0f to Color(0xFF082747)
             )
         )
     )
-    // Soft ambient orange gradient clouds
-    glow(Offset(size.width * 0.90f, size.height * 0.08f), size.width * 0.92f, Color(0x4DFF6A00))
-    glow(Offset(size.width * 0.05f, size.height * 0.42f), size.width * 0.78f, Color(0x2EFF8C24))
-    glow(Offset(size.width * 0.85f, size.height * 0.92f), size.width * 0.88f, Color(0x45FF4E00))
-    // Diagonal frosted glass sheen streak
+    // Soft ambient Skyz blue & cyan gradient clouds
+    glow(Offset(size.width * 0.90f, size.height * 0.08f), size.width * 0.95f, Color(0x5200A6FF))
+    glow(Offset(size.width * 0.06f, size.height * 0.42f), size.width * 0.80f, Color(0x3000D4FF))
+    glow(Offset(size.width * 0.84f, size.height * 0.92f), size.width * 0.90f, Color(0x470284C7))
+    // Diagonal liquid-glass sheen streak
     drawRect(
         brush = Brush.linearGradient(
-            colors = listOf(Color(0x16FFFFFF), Color(0x06FFA050), Color.Transparent),
+            colors = listOf(Color(0x1AFFFFFF), Color(0x0A38BDF8), Color.Transparent),
             start = Offset(0f, 0f),
-            end = Offset(size.width * 0.85f, size.height * 0.50f)
+            end = Offset(size.width * 0.88f, size.height * 0.52f)
         )
     )
     // 3D liquid-glass spheres positioned around edges for crisp readability
-    glassOrb(Offset(size.width * 0.84f, size.height * 0.14f), size.width * 0.27f, Color(0x42FF8A2B), Color(0x1AFF4500), 0.26f, 0.22f)
-    glassOrb(Offset(size.width * 0.10f, size.height * 0.74f), size.width * 0.22f, Color(0x36FFA040), Color(0x12FF5500), 0.22f, 0.18f)
-    glassOrb(Offset(size.width * 0.78f, size.height * 0.88f), size.width * 0.16f, Color(0x30FF6A00), Color(0x10FF9A3C), 0.18f, 0.15f)
+    glassOrb(Offset(size.width * 0.84f, size.height * 0.14f), size.width * 0.27f, Color(0x4838BDF8), Color(0x1C0077FF), 0.30f, 0.26f)
+    glassOrb(Offset(size.width * 0.10f, size.height * 0.74f), size.width * 0.22f, Color(0x3C00D4FF), Color(0x160284C7), 0.26f, 0.22f)
+    glassOrb(Offset(size.width * 0.78f, size.height * 0.88f), size.width * 0.16f, Color(0x360EA5E9), Color(0x1438BDF8), 0.22f, 0.18f)
 }
 
-/** Zero Code Sunset Glass (Light): warm sunlit peach-ivory backdrop with soft frosted orange 3D glass orbs. */
-internal fun DrawScope.orangeGlassLight() {
+/** Zero Code Skyz Ice Glass (Light): bright sky-ice backdrop with frosted electric blue 3D glass orbs. */
+internal fun DrawScope.skyzBlueGlassLight() {
     drawRect(
         brush = Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to Color(0xFFFFEDE0),
-                0.45f to Color(0xFFFFF6EE),
-                1.0f to Color(0xFFFFE4CE)
+                0.0f to Color(0xFFD6EEFF),
+                0.45f to Color(0xFFEFF7FF),
+                1.0f to Color(0xFFCDE8FF)
             )
         )
     )
-    glow(Offset(size.width * 0.90f, size.height * 0.10f), size.width * 0.88f, Color(0x40FF8A2B))
-    glow(Offset(size.width * 0.08f, size.height * 0.55f), size.width * 0.75f, Color(0x28FFB266))
-    glow(Offset(size.width * 0.82f, size.height * 0.92f), size.width * 0.85f, Color(0x35FF6600))
-    glassOrb(Offset(size.width * 0.82f, size.height * 0.14f), size.width * 0.25f, Color(0x38FF9033), Color(0x14FF6600), 0.55f, 0.42f)
-    glassOrb(Offset(size.width * 0.12f, size.height * 0.78f), size.width * 0.21f, Color(0x30FFA64D), Color(0x12FF6B00), 0.48f, 0.36f)
+    glow(Offset(size.width * 0.90f, size.height * 0.10f), size.width * 0.90f, Color(0x420EA5E9))
+    glow(Offset(size.width * 0.08f, size.height * 0.55f), size.width * 0.78f, Color(0x3038BDF8))
+    glow(Offset(size.width * 0.82f, size.height * 0.92f), size.width * 0.86f, Color(0x3A00B4D8))
+    glassOrb(Offset(size.width * 0.82f, size.height * 0.14f), size.width * 0.25f, Color(0x3C38BDF8), Color(0x160284C7), 0.62f, 0.48f)
+    glassOrb(Offset(size.width * 0.12f, size.height * 0.78f), size.width * 0.21f, Color(0x3400C2FF), Color(0x140284C7), 0.55f, 0.40f)
 }

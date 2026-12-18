@@ -1368,6 +1368,7 @@ class MainActivity : ComponentActivity() {
                     }
                     }
                     ai.antigem.ui.vscreen.VScreenOverlay()
+                    ai.antigem.ui.splash.ZeroCodeVideoSplashOverlay()
                 }
             }
             }

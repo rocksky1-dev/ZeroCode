@@ -1458,7 +1458,8 @@ private fun MainSettingsMenu(
             listOfNotNull(
                 if (ai.antigem.ui.donate.Donate.enabled) row(SettingsSection.DONATE, Icons.Outlined.FavoriteBorder, c.accentPink) else null
             )
-        )
+        ),
+        footer = { MadeByShivamFooter() }
     )
 }
 
@@ -10986,7 +10987,7 @@ private fun AboutSubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/antigem/antigem"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rocksky1-dev/ZeroCode"))
                             context.startActivity(intent)
                         }
                 ) {
@@ -11013,7 +11014,7 @@ private fun AboutSubScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "github.com/antigem/antigem",
+                                    text = "github.com/rocksky1-dev/ZeroCode",
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -11034,7 +11035,7 @@ private fun AboutSubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/antigem/antigem/releases"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rocksky1-dev/ZeroCode/releases"))
                             context.startActivity(intent)
                         }
                 ) {
@@ -11077,6 +11078,7 @@ private fun AboutSubScreen(
                 }
             }
         }
+        MadeByShivamFooter()
     }
     // over the page while it plays; touches pass through to the page (only the message takes a tap)
     if (eggOn) GemRainEasterEgg(onDone = { eggOn = false; vaultOpen = true })

@@ -22,7 +22,7 @@ internal class GemmyArt(d: Float, palette: Int) : PetArt(d) {
             1 -> { body = listOf(Color(0xFFD2FFEE), Color(0xFF6FE3B8), Color(0xFF22A884)); limb = Color(0xFF1E9A78); ink = Color(0xFF1C4A3E); gem = Color(0xFFFFD45E) }
             2 -> { body = listOf(Color(0xFFFFDCC8), Color(0xFFFF9C7A), Color(0xFFF0607A)); limb = Color(0xFFE0566E); ink = Color(0xFF5A2236); gem = Color(0xFFFFE27A) }
             3 -> { body = listOf(Color(0xFF9AA6E6), Color(0xFF4B4F9E), Color(0xFF2A2B66)); limb = Color(0xFF3A3C88); ink = Color(0xFF14153A); gem = Color(0xFF7FF3FF) }
-            else -> { body = listOf(Color(0xFFC9BCFF), Color(0xFF8F7DFF), Color(0xFF5B57E0)); limb = Color(0xFF5B52D6); ink = Color(0xFF2E2A6B); gem = Color(0xFFFFD45E) }
+            else -> { body = listOf(Color(0xFFD6FBFF), Color(0xFF00D4FF), Color(0xFF0077FF)); limb = Color(0xFF0088EE); ink = Color(0xFF062C59); gem = Color(0xFF7CF8FF) }
         }
     }
 
@@ -81,7 +81,8 @@ internal class GemmyArt(d: Float, palette: Int) : PetArt(d) {
         if (mood == Mood.ANGRY) drawPath(bodyPath, Color(0xFFFF3B3B).copy(alpha = 0.28f))
         drawOval(Color.White.copy(alpha = 0.16f), topLeft = Offset(-0.55f * r, 0.18f * r), size = Size(1.1f * r, 0.66f * r))
         drawPath(bodyPath, ink, style = outlineStroke)
-        drawOval(Color.White.copy(alpha = 0.6f), topLeft = Offset(-0.68f * r, -0.82f * r), size = Size(0.36f * r, 0.2f * r))
+        drawOval(Color.White.copy(alpha = 0.80f), topLeft = Offset(-0.68f * r, -0.82f * r), size = Size(0.40f * r, 0.22f * r))
+        drawCircle(Color.White.copy(alpha = 0.72f), radius = 0.08f * r, center = Offset(-0.26f * r, -0.86f * r))
         drawAntenna(s, mood)
         drawFace(s, this@GemmyArt, mood)
     }
