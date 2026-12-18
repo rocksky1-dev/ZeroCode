@@ -788,7 +788,7 @@ class LocalPtySession(
     private fun hookEmulatorForSsh(session: TerminalSession) {
         try {
             if (session.emulator == null) {
-                session.initializeEmulator(ptyCols, ptyRows)
+                session.initializeEmulator(ptyCols, ptyRows, ptyWidthPx, ptyHeightPx)
             }
             val emulator = session.emulator ?: return
             try {
