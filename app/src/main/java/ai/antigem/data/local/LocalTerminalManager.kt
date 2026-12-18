@@ -221,7 +221,7 @@ class LocalPtySession(
                     this
                 )
                 try {
-                    terminalSession.updateSize(safeCols, safeRows)
+                    terminalSession.updateSize(safeCols, safeRows, 0, 0)
                 } catch (_: Exception) {}
             } else {
                 val prefix = LocalEnvironmentManager.getPrefixDir(context)
@@ -310,7 +310,7 @@ class LocalPtySession(
                     this
                 )
                 try {
-                    terminalSession.updateSize(safeCols, safeRows)
+                    terminalSession.updateSize(safeCols, safeRows, 0, 0)
                 } catch (_: Exception) {
                 }
             }
@@ -1024,7 +1024,7 @@ class LocalPtySession(
         }
     }
 
-    override fun onPasteTextFromClipboard(session: TerminalSession) {
+    override fun onPasteTextFromClipboard(session: TerminalSession?) {
         try {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
             val clip = clipboard?.primaryClip
@@ -1137,7 +1137,7 @@ class LocalPtySession(
         LocalTerminalManager.lastKnownWidthPx = widthPx
         LocalTerminalManager.lastKnownHeightPx = heightPx
         try {
-            terminalSession.updateSize(cols, rows)
+            terminalSession.updateSize(cols, rows, widthPx, heightPx)
         } catch (_: Exception) {
         }
         if (isSsh) {
