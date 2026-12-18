@@ -157,8 +157,7 @@ val apkSuffix = when {
 
 android {
     namespace = "ai.antigem"
-    compileSdk = 37
-    compileSdkMinor = 1
+    compileSdk = 36
     ndkVersion = libs.versions.androidNdk.get()
     defaultConfig {
         applicationId = "z.zerocode"
