@@ -20,6 +20,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import ai.antigem.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -3018,9 +3023,34 @@ fun ChatScreen(
                                             inputState.setTextAndPlaceCursorAtEnd(example)
                                         }
                                     } else {
+                                        Box(
+                                            modifier = Modifier.size(132.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(124.dp)
+                                                    .background(
+                                                        Brush.radialGradient(
+                                                            colors = listOf(
+                                                                Color(0xFF0EA5E9).copy(alpha = 0.42f),
+                                                                Color(0xFF0284C7).copy(alpha = 0.16f),
+                                                                Color.Transparent
+                                                            )
+                                                        )
+                                                    )
+                                            )
+                                            Image(
+                                                painter = painterResource(id = R.drawable.ic_zero_code_hero_logo),
+                                                contentDescription = "Zero Code",
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier.size(106.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(10.dp))
                                         Text(
                                             text = L.chat.screen.howCanIHelpYouToday,
-                                            fontSize = 22.sp,
+                                            fontSize = 26.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Center,
@@ -3029,8 +3059,8 @@ fun ChatScreen(
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
                                             text = L.chat.screen.askAQuestionBrainstormIdeasOr,
-                                            fontSize = 14.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                            fontSize = 14.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f),
                                             textAlign = TextAlign.Center
                                         )
                                     }
@@ -3928,6 +3958,7 @@ fun ChatScreen(
                     onRemoveAttachment = { viewModel.removeAttachment(it) },
                     onAddAttachment = { viewModel.addAttachment(it) },
                     onAttachClick = { showAttachmentSelector = true },
+                    isAttachMenuOpen = showAttachmentSelector,
                     isTranscribingAudio = isTranscribingAudio,
                     speechManager = if (isClaudeChat) viewModel.claudeVoice else if (isCodexChat || isOpenCodeChat || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen()) viewModel.codexVoice else viewModel.speechManager,
                     // Claude, Codex, dsh and the on-device chat cannot take audio: a voice note becomes text

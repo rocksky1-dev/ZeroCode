@@ -1,36 +1,56 @@
 package ai.antigem.ui.components
 
-import androidx.compose.foundation.Canvas
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
+import android.net.Uri
+import android.view.Surface
+import android.view.TextureView
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import androidx.compose.ui.viewinterop.AndroidView
+import ai.antigem.R
 import ai.antigem.i18n.L
 import ai.antigem.i18n.LocalLanguageVersion
-
-// The "working" row of the Claude Code VS Code extension: a pulsing star glyph and a playful verb that is "decoded"
-// in with a running cursor. Same glyphs, verbs and timings as the extension.
-
-private val GLYPHS = listOf("·", "✢", "*", "✶", "✻", "✽").let { it + it.reversed() }
+import kotlinx.coroutines.delay
 
 private val VERBS get() = listOf(
     L.components.agentWorkingSpinner.accomplishing, L.components.agentWorkingSpinner.actioning, L.components.agentWorkingSpinner.actualizing, L.components.agentWorkingSpinner.baking, L.components.agentWorkingSpinner.booping, L.components.agentWorkingSpinner.brewing, L.components.agentWorkingSpinner.calculating, L.components.agentWorkingSpinner.cerebrating,
@@ -46,109 +66,215 @@ private val VERBS get() = listOf(
     L.components.agentWorkingSpinner.wrangling
 )
 
-/**
- * The verbs one agent's working row picks from: "Clauding" only in a Claude chat, every other verb for every agent.
- */
 private fun verbsFor(claude: Boolean): List<String> =
     if (claude) VERBS else VERBS.filter { it != L.components.agentWorkingSpinner.clauding }
 
-/**
- * Room for the longest verb (or "Compacting") plus "...", in the current language: the row never changes width.
- * Worked out each time, not once: the language (and so the longest text) can change while the app runs.
- */
-private fun textWidth() = (VERBS + L.components.agentWorkingSpinner.compacting2).maxOf { it.length } + 3
-
-/**
- * The width (px) of the widest text the row can show, per text setup (density, font scale, language): the same for
- * every working row, so it is measured once for the app's life. The word style is fixed (only its color changes).
- */
-private val wordWidthCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
-
-/** The glyphs laid out, per text setup and color (a handful of entries for the app's life). */
-private val glyphLayoutCache = java.util.concurrent.ConcurrentHashMap<String, List<androidx.compose.ui.text.TextLayoutResult>>()
-
-private const val GLYPH_STEP_MS = 120L
-private const val DECODE_FRAME_MS = 40L
-/** The verb changes after 2 s, then 3 s, then every 5 s. */
-private val WORD_DELAYS_MS = longArrayOf(2_000, 3_000)
+private const val DECODE_FRAME_MS = 32L
+private val WORD_DELAYS_MS = longArrayOf(2_200, 3_200)
 private const val WORD_DELAY_MS = 5_000L
 
 /**
- * The agent is working.
- *
- * Built so a tick costs as little as possible: the row has one fixed size (tallest glyph, widest verb), so it
- * never re-lays out the chat around it; the animation state is read only while drawing (no recomposition or
- * layout per tick); and it draws in its own graphics layer, so only this row is repainted. Glyphs and text sit
- * on fixed baselines, so nothing moves up and down when a glyph or character comes from another font.
+ * Zero Code working status row: loops the user's rotating glowing cloud `>_` MP4 animation
+ * inside a crisp 26dp circular badge next to the smooth Skyz Blue shimmering decode text.
  */
 @Composable
 fun AgentWorkingSpinner(
     color: Color,
     modifier: Modifier = Modifier,
     compacting: Boolean = false,
-    /** A Claude chat: "Clauding" is one of the verbs (other agents never show it). */
     claude: Boolean = false
 ) {
-    val measurer = rememberTextMeasurer(cacheSize = 64)
-    // a quiet status line (like VS Code's softened foreground); the accent-colored star is what draws the eye
-    val textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
-    val glyphStyle = remember(color) { TextStyle(color = color, fontSize = 21.sp, fontFamily = FontFamily.Monospace) }
-    val wordStyle = remember(textColor) { TextStyle(color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-    val density = LocalDensity.current
+    val context = LocalContext.current
     val language = LocalLanguageVersion.current
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
-    // measured once per text setup for the app's life (not each time the row appears: measuring every verb took
-    // 40-90 ms whenever a turn started or the row came back on screen): every glyph, and the widest text the row can
-    // show (again when the language, the text size or the screen density changes)
-    val setup = "${density.density}|${density.fontScale}|$language"
-    val glyphLayouts = remember(measurer, glyphStyle, setup) {
-        glyphLayoutCache.getOrPut("$setup|${glyphStyle.color}") { GLYPHS.map { measurer.measure(it, glyphStyle) } }
-    }
-    val wordRef = remember(measurer, wordStyle, language) { measurer.measure(L.components.agentWorkingSpinner.compacting, wordStyle) }
-    val wordWidth = remember(measurer, wordStyle, setup) {
-        wordWidthCache.getOrPut(setup) {
-            (VERBS + L.components.agentWorkingSpinner.compacting2).maxOf { measurer.measure("$it...", wordStyle).size.width } + measurer.measure("▌", wordStyle).size.width
-        }
-    }
-    val glyphBox = remember(glyphLayouts) { glyphLayouts.maxOf { it.size.width } }
-    val gapPx = with(density) { 4.dp.roundToPx() }
-    val heightPx = maxOf(glyphLayouts.maxOf { it.size.height }, wordRef.size.height)
-    val glyphBaseline = (heightPx - glyphLayouts[GLYPHS.indexOf("✻")].size.height) / 2f + glyphLayouts[GLYPHS.indexOf("✻")].firstBaseline
-    val wordBaseline = (heightPx - wordRef.size.height) / 2f + wordRef.firstBaseline
+    val infinite = rememberInfiniteTransition(label = "zeroCodeWorkingText")
+    val shimmerX by infinite.animateFloat(
+        initialValue = -160f,
+        targetValue = 420f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmerX"
+    )
 
-    val glyphStep = remember { mutableIntStateOf(0) }
-    val shown = remember { mutableStateOf(" ".repeat(textWidth())) }
-    GlyphTicker(glyphStep)
+    val shown = remember { mutableStateOf("Thinking…") }
     WordDecoder(shown, compacting, language, claude)
 
-    Canvas(
-        modifier
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .size(with(density) { (glyphBox + gapPx + wordWidth).toDp() }, with(density) { heightPx.toDp() })
-            .graphicsLayer()
-    ) {
-        // state is read here only: a tick redraws this layer and nothing else
-        val glyph = glyphLayouts[glyphStep.intValue]
-        drawText(glyph, topLeft = Offset((glyphBox - glyph.size.width) / 2f, glyphBaseline - glyph.firstBaseline))
-        val word = measurer.measure(shown.value, wordStyle, softWrap = false, maxLines = 1)
-        drawText(word, topLeft = Offset((glyphBox + gapPx).toFloat(), wordBaseline - word.firstBaseline))
+    val shimmerBrush = if (isDark) {
+        Brush.linearGradient(
+            colors = listOf(
+                Color(0xFF94A3B8),
+                Color(0xFF7DD3FC),
+                Color(0xFFFFFFFF),
+                Color(0xFF38BDF8),
+                Color(0xFF94A3B8)
+            ),
+            start = Offset(shimmerX, 0f),
+            end = Offset(shimmerX + 180f, 0f)
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(
+                Color(0xFF475569),
+                Color(0xFF0284C7),
+                Color(0xFF0EA5E9),
+                Color(0xFF475569)
+            ),
+            start = Offset(shimmerX, 0f),
+            end = Offset(shimmerX + 180f, 0f)
+        )
     }
-}
 
-@Composable
-private fun GlyphTicker(step: androidx.compose.runtime.MutableIntState) {
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(GLYPH_STEP_MS)
-            step.intValue = (step.intValue + 1) % GLYPHS.size
+    var playerRef by remember { mutableStateOf<MediaPlayer?>(null) }
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching {
+                playerRef?.let { mp ->
+                    if (mp.isPlaying) mp.stop()
+                    mp.release()
+                }
+            }
+            playerRef = null
         }
     }
+
+    Row(
+        modifier = modifier
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .shadow(
+                    elevation = 6.dp,
+                    shape = CircleShape,
+                    ambientColor = Color(0xFF0EA5E9).copy(alpha = 0.40f),
+                    spotColor = Color(0xFF38BDF8).copy(alpha = 0.55f)
+                )
+                .clip(CircleShape)
+                .border(
+                    width = 0.8.dp,
+                    color = Color(0xFF38BDF8).copy(alpha = 0.55f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    TextureView(ctx).apply {
+                        val textureView = this@apply
+                        isOpaque = false
+                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                            override fun onSurfaceTextureAvailable(
+                                surfaceTexture: SurfaceTexture,
+                                width: Int,
+                                height: Int
+                            ) {
+                                runCatching {
+                                    val surface = Surface(surfaceTexture)
+                                    val uri = Uri.parse("android.resource://${context.packageName}/${R.raw.zero_code_working_anim}")
+                                    val mp = MediaPlayer().apply {
+                                        setSurface(surface)
+                                        setDataSource(ctx, uri)
+                                        isLooping = true
+                                        setVolume(0f, 0f)
+                                        setOnVideoSizeChangedListener { _, videoW, videoH ->
+                                            if (videoW > 0 && videoH > 0 && width > 0 && height > 0) {
+                                                applySpinnerCenterCrop(textureView, width, height, videoW, videoH)
+                                            }
+                                        }
+                                        setOnPreparedListener { player ->
+                                            if (player.videoWidth > 0 && player.videoHeight > 0 && width > 0 && height > 0) {
+                                                applySpinnerCenterCrop(textureView, width, height, player.videoWidth, player.videoHeight)
+                                            }
+                                            player.start()
+                                        }
+                                        prepareAsync()
+                                    }
+                                    playerRef = mp
+                                }
+                            }
+
+                            override fun onSurfaceTextureSizeChanged(
+                                surfaceTexture: SurfaceTexture,
+                                width: Int,
+                                height: Int
+                            ) {
+                                val mp = playerRef ?: return
+                                if (mp.videoWidth > 0 && mp.videoHeight > 0 && width > 0 && height > 0) {
+                                    applySpinnerCenterCrop(textureView, width, height, mp.videoWidth, mp.videoHeight)
+                                }
+                            }
+
+                            override fun onSurfaceTextureDestroyed(surfaceTexture: SurfaceTexture): Boolean {
+                                runCatching {
+                                    playerRef?.let { mp ->
+                                        if (mp.isPlaying) mp.stop()
+                                        mp.release()
+                                    }
+                                }
+                                playerRef = null
+                                return true
+                            }
+
+                            override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) = Unit
+                        }
+                    }
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Text(
+            text = shown.value.trimEnd(),
+            style = TextStyle(
+                brush = shimmerBrush,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.2.sp
+            ),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
+    }
+}
+
+private fun applySpinnerCenterCrop(
+    textureView: TextureView,
+    viewW: Int,
+    viewH: Int,
+    videoW: Int,
+    videoH: Int
+) {
+    val scaleX = viewW.toFloat() / videoW.toFloat()
+    val scaleY = viewH.toFloat() / videoH.toFloat()
+    val scale = maxOf(scaleX, scaleY)
+    val scaledW = scale * videoW
+    val scaledH = scale * videoH
+    val dx = (viewW - scaledW) / 2f
+    val dy = (viewH - scaledH) / 2f
+    val matrix = Matrix()
+    matrix.setScale(scaledW / viewW, scaledH / viewH)
+    matrix.postTranslate(dx, dy)
+    textureView.setTransform(matrix)
 }
 
 @Composable
-private fun WordDecoder(shown: androidx.compose.runtime.MutableState<String>, compacting: Boolean, language: Int, claude: Boolean) {
+private fun WordDecoder(
+    shown: androidx.compose.runtime.MutableState<String>,
+    compacting: Boolean,
+    language: Int,
+    claude: Boolean
+) {
     var verb by remember { mutableStateOf(verbsFor(claude).random()) }
-    val claudeNow by androidx.compose.runtime.rememberUpdatedState(claude)
+    val claudeNow by rememberUpdatedState(claude)
     LaunchedEffect(Unit) {
         var changes = 0
         while (true) {
@@ -157,33 +283,34 @@ private fun WordDecoder(shown: androidx.compose.runtime.MutableState<String>, co
             verb = verbsFor(claudeNow).random()
         }
     }
-    // a new language (or another agent): a verb it can show right away, not after the next change
-    LaunchedEffect(language, claude) { if (verb !in verbsFor(claude)) verb = verbsFor(claude).random() }
-    // A cursor runs over the old text; the three characters behind it flicker through '.' and '_' before settling.
+    LaunchedEffect(language, claude) {
+        if (verb !in verbsFor(claude)) verb = verbsFor(claude).random()
+    }
     LaunchedEffect(verb, compacting, language) {
-        val target = ((if (compacting) L.components.agentWorkingSpinner.compacting2 else verb) + "...").padEnd(textWidth())
+        val target = (if (compacting) L.components.agentWorkingSpinner.compacting2 else verb) + "…"
         var cursor = 0
-        while (cursor - 3 < target.length) {
-            // the old text can be shorter or longer than the new one (it was in another language): cut or pad it to
-            // the new length, so every index the cursor writes exists
-            val next = StringBuilder(shown.value.take(target.length).padEnd(target.length))
-            for (behind in 0..3) {
+        val maxLen = maxOf(shown.value.length, target.length)
+        val padded = target.padEnd(maxLen)
+        while (cursor - 2 < target.length) {
+            val next = StringBuilder(shown.value.take(maxLen).padEnd(maxLen))
+            for (behind in 0..2) {
                 val k = cursor - behind
-                if (k < 0 || k >= target.length) continue
-                val want = target[k]
+                if (k < 0 || k >= maxLen) continue
+                val want = padded[k]
                 next.setCharAt(
                     k,
                     when {
                         want == ' ' -> ' '
-                        behind == 3 -> want
-                        behind == 0 -> '▌'
-                        else -> charArrayOf('.', '_', want).random()
+                        behind == 2 -> want
+                        behind == 0 -> '▍'
+                        else -> charArrayOf('·', '_', want).random()
                     }
                 )
             }
-            shown.value = next.toString()
+            shown.value = next.toString().take(target.length)
             cursor++
             delay(DECODE_FRAME_MS)
         }
+        shown.value = target
     }
 }

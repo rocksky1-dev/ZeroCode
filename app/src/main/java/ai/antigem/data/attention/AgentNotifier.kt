@@ -18,6 +18,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -46,11 +50,23 @@ import kotlinx.coroutines.launch
  * Runs on [AttentionHub]'s thread and only when the feed changes.
  */
 object AgentNotifier {
-    private const val CH_NEEDS = "agent_needs_you"
-    private const val CH_DONE = "agent_finished"
+    private const val CH_NEEDS = "agent_needs_you_zc_v2"
+    private const val CH_DONE = "agent_finished_zc_v2"
     private const val NOTIF_ID = 7802
     private const val TAG_NEEDS = "needs:"
     private const val TAG_DONE = "done:"
+    private const val SKY_BLUE_ACCENT = 0xFF0EA5E9.toInt()
+    @Volatile private var cachedLargeIcon: Bitmap? = null
+
+    private fun soundUri(): Uri =
+        Uri.parse("android.resource://${app.packageName}/${R.raw.zero_code_notify}")
+
+    private fun largeIconBitmap(): Bitmap? {
+        cachedLargeIcon?.let { return it }
+        return runCatching {
+            BitmapFactory.decodeResource(app.resources, R.drawable.ic_zero_code_hero_logo)
+        }.getOrNull()?.also { cachedLargeIcon = it }
+    }
 
     private lateinit var app: Application
     private var vm: ChatViewModel? = null
@@ -436,14 +452,23 @@ object AgentNotifier {
     private fun ensureChannels() {
         if (Build.VERSION.SDK_INT < 26) return
         val sys = app.getSystemService(NotificationManager::class.java) ?: return
+        val audioAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val notifySound = soundUri()
         if (sys.getNotificationChannel(CH_NEEDS) == null) {
-            sys.createNotificationChannel(NotificationChannel(CH_NEEDS, L.attention.notifier.needsYouChannel, NotificationManager.IMPORTANCE_HIGH).apply {
+            sys.createNotificationChannel(NotificationChannel(CH_NEEDS, "Zero Code · Needs attention", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = L.attention.notifier.needsYouChannelInfo
+                setSound(notifySound, audioAttrs)
+                enableVibration(true)
             })
         }
         if (sys.getNotificationChannel(CH_DONE) == null) {
-            sys.createNotificationChannel(NotificationChannel(CH_DONE, L.attention.notifier.finishedChannel, NotificationManager.IMPORTANCE_DEFAULT).apply {
+            sys.createNotificationChannel(NotificationChannel(CH_DONE, "Zero Code · Task complete", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = L.attention.notifier.finishedChannelInfo
+                setSound(notifySound, audioAttrs)
+                enableVibration(true)
             })
         }
     }
@@ -455,6 +480,7 @@ object AgentNotifier {
     }
 
     private fun postNeeds(c: ChatState, alert: Boolean) {
+        if (AttentionHub.appVisible.value) return
         val item = c.waiting.firstOrNull() ?: return
         if (!canPost()) return
         val title = titleOf(c) ?: return
@@ -469,7 +495,10 @@ object AgentNotifier {
             .setSmallIcon(R.drawable.ic_notif_attention)
             .setContentTitle(title)
             .setContentText(text)
-            .setSubText(HomeIcons.agentLabel(c.agent))
+            .setColor(SKY_BLUE_ACCENT)
+            .setLargeIcon(largeIconBitmap())
+            .setSound(soundUri())
+            .setSubText("Zero Code · ${HomeIcons.agentLabel(c.agent)}")
             .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -493,34 +522,41 @@ object AgentNotifier {
                 item.options.take(3).forEach { o -> b.addAction(answerAction(c, item, "answer", o, o, unlock = true)); actions++ }
             }
         }
-        if (actions < 3) b.addAction(0, L.attention.notifier.open, openIntent(c))
+        if (actions < 3) b.addAction(0, "View", openIntent(c))
         notify(TAG_NEEDS + c.id, b.build())
     }
 
     private fun postDone(c: ChatState) {
+        // Gemini-style: never trigger a system notification while the user is actively on the app screen
+        if (AttentionHub.appVisible.value) return
         if (!canPost()) return
         val title = titleOf(c) ?: return
         ensureChannels()
         val failed = c.state == AttentionHub.FAILED
         val text = endedText(c)
         val sub = listOfNotNull(
+            "Zero Code",
             HomeIcons.agentLabel(c.agent),
-            duration(c)?.takeIf { !failed && c.final.isNotBlank() }?.let { L.attention.notifier.finishedInValue(it) }
+            duration(c)?.takeIf { !failed && c.final.isNotBlank() }
         ).joinToString(" · ")
         val b = NotificationCompat.Builder(app, CH_DONE)
             .setSmallIcon(if (failed) R.drawable.ic_notif_attention else R.drawable.ic_home_check)
+            .setLargeIcon(largeIconBitmap())
+            .setColor(if (failed) 0xFFEF4444.toInt() else SKY_BLUE_ACCENT)
+            .setSound(soundUri())
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentTitle(title)
             .setContentText(text)
             .setSubText(sub)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(title).bigText(text))
             .setWhen(c.ended)
             .setShowWhen(true)
             .setContentIntent(openIntent(c))
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicVersion(CH_DONE, L.attention.notifier.aChatFinished))
+            .setPublicVersion(publicVersion(CH_DONE, if (failed) "Task stopped" else "Task complete"))
+            .addAction(0, "View", openIntent(c))
             .addAction(replyAction(c, title))
-            .addAction(0, L.attention.notifier.open, openIntent(c))
         notify(TAG_DONE + c.id, b.build())
     }
 

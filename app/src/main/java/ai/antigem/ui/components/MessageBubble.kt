@@ -486,7 +486,7 @@ fun UserMessageBubble(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 1. Audio attachments player
-                val audioAtts = remember(message.attachments) { message.attachments.filter { it.isAudio } }
+                val audioAtts = remember(message.attachments) { message.attachments.filter { isAudioFileAttachment(it) } }
                 for (att in audioAtts) {
                     ChatAudioPlayer(attachment = att)
                 }
@@ -511,7 +511,7 @@ fun UserMessageBubble(
 
                 // 3. Document / other attachments
                 val docAtts = remember(message.attachments, imageAtts) {
-                    message.attachments.filter { !it.isAudio && !imageAtts.contains(it) }
+                    message.attachments.filter { !isAudioFileAttachment(it) && !imageAtts.contains(it) }
                 }
                 if (docAtts.isNotEmpty()) {
                     for (doc in docAtts) {

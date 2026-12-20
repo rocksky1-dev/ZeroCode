@@ -137,6 +137,8 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.data.pc.PcConnect.init(this)
         // the cloud project new Antigravity chats start in (Remote Agents), before the first chat is created
         ai.antigem.data.agent.agy.AgyCloud.init(this)
+        // seed default creative, motion, video, pixel & audio skills for all 5 agents + sync script
+        ai.antigem.data.skills.DefaultSkillsInstaller.ensureInstalledAsync(this)
     }
 }
 

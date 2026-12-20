@@ -6,9 +6,15 @@ on:
       - main
       - master
       - standalone
-    paths:
-      - 'version.json'
+    paths-ignore:
+      - 'CHANGELOG.md'
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
+
+concurrency:
+  group: zero-code-release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -111,6 +117,40 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
+      - name: Auto-bump version.json on new commit
+        if: github.event_name == 'push'
+        run: |
+          CHANGED_VERSION=$(git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -x 'version.json' || true)
+          if [ -n "$CHANGED_VERSION" ]; then
+            echo "version.json was already updated manually in this commit; keeping it."
+            exit 0
+          fi
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+          export COMMIT_MSG
+          python3 - << 'PY'
+          import json, os, re
+          from pathlib import Path
+          p = Path("version.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          code = int(data.get("version_code", 169)) + 1
+          ver = str(data.get("version_name", "2.0.9")).strip()
+          m = re.match(r'^(\d+)\.(\d+)\.(\d+)$', ver)
+          if m:
+              new_ver = f"{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}"
+          else:
+              new_ver = f"{ver}.1"
+          data["version_code"] = code
+          data["version_name"] = new_ver
+          msg = os.environ.get("COMMIT_MSG", "").strip()
+          if msg:
+              cl = data.get("changelog")
+              if not isinstance(cl, list):
+                  cl = []
+              data["changelog"] = [msg] + [x for x in cl if x != msg][:24]
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          print(f"Auto-bumped version.json -> v{new_ver} (code {code})")
+          PY
+
       - name: Parse version.json
         id: version
         run: |
@@ -194,10 +234,10 @@ jobs:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           python3 scripts/changelog_history.py
-          git add CHANGELOG.md
-          if git diff --cached --quiet; then echo "CHANGELOG.md is up to date"; exit 0; fi
+          git add CHANGELOG.md version.json
+          if git diff --cached --quiet; then echo "CHANGELOG.md and version.json are up to date"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update CHANGELOG.md for ${RELEASE_TAG}"
+          git commit -m "Sync version.json and CHANGELOG.md for ${RELEASE_TAG} [skip ci]"
           git pull --rebase --autostash origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"

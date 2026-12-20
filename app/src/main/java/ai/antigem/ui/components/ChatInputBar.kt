@@ -16,6 +16,18 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -207,6 +219,7 @@ fun ChatInputBar(
     onRemoveAttachment: (String) -> Unit = {},
     onAddAttachment: (ChatAttachment) -> Unit = {},
     onAttachClick: () -> Unit = {},
+    isAttachMenuOpen: Boolean = false,
     /**
      * Images or files put into the box from outside: the keyboard's clipboard or image insert (Gboard), or Paste of a
      * copied image. They become attachments; pasted text still goes into the box. Null: the box takes text only.
@@ -1076,7 +1089,7 @@ fun ChatInputBar(
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(14.dp),
                                             strokeWidth = 2.dp,
-                                            color = ClaudeTerracotta
+                                            color = Color(0xFF0EA5E9)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
@@ -1101,150 +1114,278 @@ fun ChatInputBar(
                                     }
                                 }
 
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.background,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        // Clickable preview + name container
-                                        Row(
-                                            modifier = Modifier
-                                                .clickable(role = Role.Button, onClickLabel = L.common.open) {
-                                                    if (att.reference && !isImg) {
-                                                        // a file on the agent's machine: opened like any file link (encoded, the handler decodes);
-                                                        // still copying: nothing to open yet
-                                                        if (att.path.isNotBlank()) fileLinkHandler.onOpenFile(java.net.URLEncoder.encode(att.path, "UTF-8"))
-                                                        return@clickable
-                                                    }
-                                                    val ext = (att.name.ifBlank { att.path }).substringAfterLast('.', "").lowercase()
-                                                    val isText = att.mimeType?.startsWith("text/") == true ||
-                                                            att.mimeType?.contains("json") == true ||
-                                                            att.mimeType?.contains("javascript") == true ||
-                                                            att.mimeType?.contains("xml") == true ||
-                                                            att.mimeType?.contains("yaml") == true ||
-                                                            att.mimeType?.contains("toml") == true ||
-                                                            ext in listOf("txt", "md", "markdown", "kt", "kts", "java", "py", "js", "ts", "jsx", "tsx", "html", "css", "json", "xml", "yaml", "yml", "toml", "sh", "bash", "c", "cpp", "h", "hpp", "rs", "go", "sql", "gradle", "properties", "conf", "ini", "log", "env")
-                                                    if (isImg && imgSource != null) {
-                                                        previewImageUrl = imgSource
-                                                    } else if (isText) {
-                                                        val targetPath = when {
-                                                            att.path.isNotBlank() -> att.path
-                                                            !att.localUri.isNullOrBlank() -> att.localUri
-                                                            else -> att.name
-                                                        }
-                                                        fileLinkHandler.onOpenFile(targetPath)
-                                                    } else {
-                                                        try {
-                                                            val uri = when {
-                                                                !att.url.isNullOrBlank() && (att.url.startsWith("content://") || att.url.startsWith("file://")) -> Uri.parse(att.url)
-                                                                att.path.isNotBlank() && File(att.path).exists() -> {
-                                                                    val file = File(att.path)
-                                                                    androidx.core.content.FileProvider.getUriForFile(
-                                                                        context,
-                                                                        "${context.packageName}.fileprovider",
-                                                                        file
-                                                                    )
-                                                                }
-                                                                !att.url.isNullOrBlank() -> Uri.parse(att.url)
-                                                                else -> null
-                                                            }
-                                                            if (uri != null) {
-                                                                val intent = Intent(Intent.ACTION_VIEW).apply {
-                                                                    setDataAndType(uri, att.mimeType ?: "*/*")
-                                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                                }
-                                                                context.startActivity(Intent.createChooser(intent, L.components.chatInputBar.openName(att.name)))
-                                                            } else {
-                                                                Toast.makeText(context, att.name, Toast.LENGTH_SHORT).show()
-                                                            }
-                                                        } catch (e: Exception) {
-                                                            Toast.makeText(context, L.components.chatInputBar.cannotOpenMessage(e.message), Toast.LENGTH_SHORT).show()
-                                                        }
-                                                    }
-                                                }
-                                                .padding(start = 5.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            if (isImg && imgSource != null) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(36.dp)
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                ) {
-                                                    AsyncImage(
-                                                        model = imgSource,
-                                                        contentDescription = null,
-                                                        contentScale = ContentScale.Crop,
-                                                        modifier = Modifier.fillMaxSize()
-                                                    )
-                                                }
-                                            } else if (att.isAudio) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Mic,
-                                                    contentDescription = null,
-                                                    tint = ClaudeTerracotta,
-                                                    modifier = Modifier.size(20.dp).padding(start = 4.dp)
-                                                )
-                                            } else {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
-                                                    contentDescription = null,
-                                                    tint = ClaudeTerracotta,
-                                                    modifier = Modifier.size(20.dp).padding(start = 4.dp)
-                                                )
+                                val openAttachment: () -> Unit = {
+                                    if (att.reference && !isImg) {
+                                        if (att.path.isNotBlank()) fileLinkHandler.onOpenFile(java.net.URLEncoder.encode(att.path, "UTF-8"))
+                                    } else {
+                                        val ext = (att.name.ifBlank { att.path }).substringAfterLast('.', "").lowercase()
+                                        val isText = att.mimeType?.startsWith("text/") == true ||
+                                                att.mimeType?.contains("json") == true ||
+                                                att.mimeType?.contains("javascript") == true ||
+                                                att.mimeType?.contains("xml") == true ||
+                                                att.mimeType?.contains("yaml") == true ||
+                                                att.mimeType?.contains("toml") == true ||
+                                                ext in listOf("txt", "md", "markdown", "kt", "kts", "java", "py", "js", "ts", "jsx", "tsx", "html", "css", "json", "xml", "yaml", "yml", "toml", "sh", "bash", "c", "cpp", "h", "hpp", "rs", "go", "sql", "gradle", "properties", "conf", "ini", "log", "env")
+                                        if (isImg && imgSource != null) {
+                                            previewImageUrl = imgSource
+                                        } else if (isText) {
+                                            val targetPath = when {
+                                                att.path.isNotBlank() -> att.path
+                                                !att.localUri.isNullOrBlank() -> att.localUri
+                                                else -> att.name
                                             }
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Column(modifier = Modifier.widthIn(max = 130.dp)) {
-                                                Text(
-                                                    text = att.name,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                // a file sent by path: its size, or how far its copy to the agent's machine is
-                                                if (copyProgress != null) {
-                                                    Text(
-                                                        text = "Copying ${(copyProgress * 100).toInt()}%",
-                                                        fontSize = 10.5.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 1
-                                                    )
-                                                    LinearProgressIndicator(
-                                                        progress = { copyProgress },
-                                                        modifier = Modifier
-                                                            .width(110.dp)
-                                                            .padding(top = 2.dp)
-                                                            .height(3.dp)
-                                                            .clip(RoundedCornerShape(2.dp)),
-                                                        color = ClaudeTerracotta
-                                                    )
-                                                } else if (att.reference && att.size > 0) {
-                                                    Text(
-                                                        text = ai.antigem.data.files.FileKinds.formatSize(att.size),
-                                                        fontSize = 10.5.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 1
-                                                    )
+                                            fileLinkHandler.onOpenFile(targetPath)
+                                        } else {
+                                            try {
+                                                val uri = when {
+                                                    !att.url.isNullOrBlank() && (att.url.startsWith("content://") || att.url.startsWith("file://")) -> Uri.parse(att.url)
+                                                    att.path.isNotBlank() && File(att.path).exists() -> {
+                                                        val file = File(att.path)
+                                                        androidx.core.content.FileProvider.getUriForFile(
+                                                            context,
+                                                            "${context.packageName}.fileprovider",
+                                                            file
+                                                        )
+                                                    }
+                                                    !att.url.isNullOrBlank() -> Uri.parse(att.url)
+                                                    else -> null
                                                 }
+                                                if (uri != null) {
+                                                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                        setDataAndType(uri, att.mimeType ?: "*/*")
+                                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                    }
+                                                    context.startActivity(Intent.createChooser(intent, L.components.chatInputBar.openName(att.name)))
+                                                } else {
+                                                    Toast.makeText(context, att.name, Toast.LENGTH_SHORT).show()
+                                                }
+                                            } catch (e: Exception) {
+                                                Toast.makeText(context, L.components.chatInputBar.cannotOpenMessage(e.message), Toast.LENGTH_SHORT).show()
                                             }
                                         }
+                                    }
+                                }
 
-                                        Spacer(modifier = Modifier.width(2.dp))
-                                        IconButton(
-                                            onClick = { onRemoveAttachment(att.id) },
-                                            modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(24.dp).padding(end = 4.dp)
+                                // Smooth bottom-to-top color reveal progress (real copyProgress when uploading, silky 0->1 reveal for instant picks)
+                                var revealed by remember(att.id) { mutableStateOf(copyProgress != null) }
+                                LaunchedEffect(att.id) {
+                                    if (copyProgress == null && !revealed) {
+                                        revealed = true
+                                    }
+                                }
+                                val targetReveal = when {
+                                    copyProgress != null -> copyProgress.coerceIn(0f, 1f)
+                                    revealed -> 1f
+                                    else -> 0f
+                                }
+                                val revealProgress by animateFloatAsState(
+                                    targetValue = targetReveal,
+                                    animationSpec = tween(
+                                        durationMillis = if (copyProgress != null) 260 else 880,
+                                        easing = FastOutSlowInEasing
+                                    ),
+                                    label = "attColorReveal"
+                                )
+                                val isUploadingNow = revealProgress < 0.99f
+
+                                if (isImg && imgSource != null) {
+                                    val grayFilter = remember {
+                                        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(84.dp)
+                                            .shadow(
+                                                elevation = 8.dp,
+                                                shape = RoundedCornerShape(18.dp),
+                                                ambientColor = Color(0xFF0EA5E9).copy(alpha = 0.22f),
+                                                spotColor = Color(0xFF38BDF8).copy(alpha = 0.30f)
+                                            )
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .border(
+                                                width = 1.dp,
+                                                color = Color.White.copy(alpha = if (isDark) 0.20f else 0.72f),
+                                                shape = RoundedCornerShape(18.dp)
+                                            )
+                                            .clickable(role = Role.Button, onClickLabel = L.common.open, onClick = openAttachment)
+                                    ) {
+                                        // Base desaturated monochrome layer
+                                        AsyncImage(
+                                            model = imgSource,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            colorFilter = grayFilter,
+                                            alpha = 0.88f,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                        // Rising vibrant full-color layer clipped smoothly from bottom to top
+                                        AsyncImage(
+                                            model = imgSource,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .drawWithContent {
+                                                    val topPx = size.height * (1f - revealProgress.coerceIn(0f, 1f))
+                                                    clipRect(left = 0f, top = topPx, right = size.width, bottom = size.height) {
+                                                        this@drawWithContent.drawContent()
+                                                    }
+                                                    if (isUploadingNow && revealProgress > 0.01f) {
+                                                        drawRect(
+                                                            brush = Brush.horizontalGradient(
+                                                                listOf(
+                                                                    Color(0xFF38BDF8).copy(alpha = 0.25f),
+                                                                    Color.White.copy(alpha = 0.85f),
+                                                                    Color(0xFF38BDF8).copy(alpha = 0.25f)
+                                                                )
+                                                            ),
+                                                            topLeft = Offset(0f, topPx - 1.5f),
+                                                            size = Size(size.width, 3f)
+                                                        )
+                                                    }
+                                                }
+                                        )
+                                        // Center frosted circular progress ring + % (fades out cleanly at 100%)
+                                        if (isUploadingNow) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.Center)
+                                                    .size(42.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xAA081525))
+                                                    .border(0.8.dp, Color.White.copy(alpha = 0.24f), CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+                                                    drawArc(
+                                                        color = Color.White.copy(alpha = 0.22f),
+                                                        startAngle = -90f,
+                                                        sweepAngle = 360f,
+                                                        useCenter = false,
+                                                        style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                                                    )
+                                                    drawArc(
+                                                        brush = Brush.sweepGradient(
+                                                            listOf(Color(0xFF38BDF8), Color(0xFF0EA5E9), Color(0xFF7DD3FC))
+                                                        ),
+                                                        startAngle = -90f,
+                                                        sweepAngle = 360f * revealProgress.coerceIn(0f, 1f),
+                                                        useCenter = false,
+                                                        style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                                                    )
+                                                }
+                                                Text(
+                                                    text = "${(revealProgress * 100).toInt()}%",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color.White
+                                                )
+                                            }
+                                        }
+                                        // Top-right close badge
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(5.dp)
+                                                .size(22.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xCC060D17))
+                                                .border(0.8.dp, Color.White.copy(alpha = 0.32f), CircleShape)
+                                                .clickable(onClick = { onRemoveAttachment(att.id) }),
+                                            contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Close,
                                                 contentDescription = L.components.a11y.removeName(att.name),
-                                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                                tint = Color.White,
                                                 modifier = Modifier.size(13.dp)
                                             )
+                                        }
+                                    }
+                                } else {
+                                    // Non-image file pill with matching bottom-to-top Skyz Blue color fill sweep
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = if (isDark) Color(0xFF0A1626).copy(alpha = 0.88f) else Color.White.copy(alpha = 0.88f),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isUploadingNow) Color(0xFF38BDF8).copy(alpha = 0.48f)
+                                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                        )
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.drawWithContent {
+                                                if (isUploadingNow) {
+                                                    val topPx = size.height * (1f - revealProgress.coerceIn(0f, 1f))
+                                                    drawRect(
+                                                        brush = Brush.verticalGradient(
+                                                            listOf(
+                                                                Color(0xFF38BDF8).copy(alpha = 0.28f),
+                                                                Color(0xFF0EA5E9).copy(alpha = 0.22f)
+                                                            )
+                                                        ),
+                                                        topLeft = Offset(0f, topPx),
+                                                        size = Size(size.width, size.height - topPx)
+                                                    )
+                                                }
+                                                drawContent()
+                                            }
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .clickable(role = Role.Button, onClickLabel = L.common.open, onClick = openAttachment)
+                                                        .padding(start = 10.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (att.isAudio) Icons.Rounded.Mic else Icons.AutoMirrored.Outlined.InsertDriveFile,
+                                                        contentDescription = null,
+                                                        tint = if (isUploadingNow) Color(0xFF94A3B8) else Color(0xFF0EA5E9),
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Column(modifier = Modifier.widthIn(max = 130.dp)) {
+                                                        Text(
+                                                            text = att.name,
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.Medium,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                        if (isUploadingNow) {
+                                                            Text(
+                                                                text = "Uploading ${(revealProgress * 100).toInt()}%",
+                                                                fontSize = 10.sp,
+                                                                color = Color(0xFF38BDF8),
+                                                                maxLines = 1
+                                                            )
+                                                        } else if (att.reference && att.size > 0) {
+                                                            Text(
+                                                                text = ai.antigem.data.files.FileKinds.formatSize(att.size),
+                                                                fontSize = 10.sp,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                Spacer(modifier = Modifier.width(2.dp))
+                                                IconButton(
+                                                    onClick = { onRemoveAttachment(att.id) },
+                                                    modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(26.dp).padding(end = 4.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Close,
+                                                        contentDescription = L.components.a11y.removeName(att.name),
+                                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                                        modifier = Modifier.size(13.dp)
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1287,25 +1428,42 @@ fun ChatInputBar(
                             .padding(start = 4.dp, end = 4.dp, bottom = 2.dp, top = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // [+] Attachment Button
+                        // [+] Attachment Button with smooth 60fps spring rotation (+ -> ×)
+                        val attachPlusRotation by animateFloatAsState(
+                            targetValue = if (isAttachMenuOpen) 45f else 0f,
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+                            label = "attachPlusRotation"
+                        )
                         Surface(
                             onClick = onAttachClick,
                             shape = CircleShape,
-                            color = if (isDark) Color(0xFF0E2942).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.78f),
+                            color = if (isAttachMenuOpen) Color(0xFF0EA5E9).copy(alpha = if (isDark) 0.38f else 0.22f)
+                                    else if (isDark) Color(0xFF0E2942).copy(alpha = 0.72f)
+                                    else Color.White.copy(alpha = 0.78f),
                             border = BorderStroke(
-                                1.dp,
-                                Brush.linearGradient(listOf(Color.White.copy(alpha = if (isDark) 0.35f else 0.92f), Color(0xFF38BDF8).copy(alpha = 0.36f)))
+                                if (isAttachMenuOpen) 1.3.dp else 1.dp,
+                                Brush.linearGradient(
+                                    if (isAttachMenuOpen) listOf(Color(0xFF7DD3FC), Color(0xFF0EA5E9))
+                                    else listOf(Color.White.copy(alpha = if (isDark) 0.35f else 0.92f), Color(0xFF38BDF8).copy(alpha = 0.36f))
+                                )
                             ),
                             modifier = Modifier
                                 .size(36.dp)
-                                .shadow(4.dp, CircleShape, ambientColor = Color(0xFF0EA5E9).copy(alpha = 0.16f), spotColor = Color(0xFF38BDF8).copy(alpha = 0.22f))
+                                .shadow(
+                                    if (isAttachMenuOpen) 10.dp else 4.dp,
+                                    CircleShape,
+                                    ambientColor = Color(0xFF0EA5E9).copy(alpha = if (isAttachMenuOpen) 0.36f else 0.16f),
+                                    spotColor = Color(0xFF38BDF8).copy(alpha = if (isAttachMenuOpen) 0.48f else 0.22f)
+                                )
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Outlined.Add,
                                     contentDescription = L.components.chatInputBar.addAttachments,
-                                    tint = if (isDark) Color(0xFF7DD3FC) else Color(0xFF0284C7),
-                                    modifier = Modifier.size(20.dp)
+                                    tint = if (isAttachMenuOpen) Color.White else if (isDark) Color(0xFF7DD3FC) else Color(0xFF0284C7),
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .rotate(attachPlusRotation)
                                 )
                             }
                         }
