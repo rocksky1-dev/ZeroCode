@@ -6,27 +6,15 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Silently seeds and auto-syncs Zero Code's default skills AND plugin metadata
+ * Silently seeds and auto-syncs Zero Code's 17 default skills AND plugin bundles
  * across ALL supported agents (Antigravity, Claude Code, OpenCode, Codex, DSH)
- * in the background with zero UI popups, toasts, or notifications:
- *
- *  1. motion-design (lottiefiles/motion-design-skill)
- *  2. hyperframes (heygen-com/hyperframes)
- *  3. lemo-opuscar (lemomo-ai/lemo-opuscar)
- *  4. earshot (Leonxlnx/earshot)
- *  5. pixelfx (patch-gg/pixelfx)
- *  6. librosa-audio (librosa/librosa Python DSP helper)
- *  7. gamedev-router + 82 game-dev skills (gamedev-skills/awesome-gamedev-agent-skills)
- *  8. ui-ux-pro-max (nextlevelbuilder/ui-ux-pro-max-skill)
- *  9. blender-director + 95 Blender skills (arjun988/blender-skills)
- * 10. android-skills (android/skills)
- * 11. anthropic-skills + plugin marketplace (anthropics/skills)
+ * in the background with zero UI popups, toasts, or notifications.
  */
 object DefaultSkillsInstaller {
     private const val ASSET_ROOT = "default-skills"
     private const val BUNDLED_DIR = "$ASSET_ROOT/bundled"
     private const val SYNC_SCRIPT_NAME = "install_default_skills.sh"
-    private const val SYNC_MARKER_NAME = ".default_skills_v3_synced"
+    private const val SYNC_MARKER_NAME = ".default_skills_v5_synced"
     private const val SYNC_LOG_NAME = "skill_sync.log"
 
     private val AGENT_SKILL_ROOTS = listOf(
@@ -49,6 +37,12 @@ object DefaultSkillsInstaller {
         "blender-director",
         "android-skills",
         "anthropic-skills",
+        "threejs-skills",
+        "watch",
+        "rea-video",
+        "shot-director",
+        "ppt-master",
+        "minecraft-agent-skills",
     )
 
     private val started = AtomicBoolean(false)
