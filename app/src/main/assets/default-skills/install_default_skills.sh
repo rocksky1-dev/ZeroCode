@@ -1,8 +1,7 @@
 #!/bin/sh
-# Zero Code Default Creative, Motion, Video, Pixel, Audio, GameDev & UI/UX Skills Installer
-# Installs all 7 GitHub agent skill repos + librosa Python audio library
+# Zero Code Default Skills & Plugins Auto-Installer (v3)
+# Silently clones/updates 10 GitHub agent skill & plugin repos + librosa Python library
 # across ALL Zero Code agents: Antigravity, Claude Code, OpenCode, Codex, and DSH.
-# Designed to run silently in the background on app startup (or manually via --force).
 #
 # Usage:
 #   bash ~/.zerocode/install_default_skills.sh
@@ -22,9 +21,11 @@ done
 
 HOME_DIR="${HOME:-/data/data/z.zerocode/files/home}"
 CACHE_DIR="$HOME_DIR/.zerocode/skill-repos"
-MARKER="$HOME_DIR/.zerocode/.default_skills_v2_synced"
+PLUGINS_DIR="$HOME_DIR/.zerocode/plugins"
+CLAUDE_PLUGINS_DIR="$HOME_DIR/.claude/plugins"
+MARKER="$HOME_DIR/.zerocode/.default_skills_v3_synced"
 
-mkdir -p "$CACHE_DIR"
+mkdir -p "$CACHE_DIR" "$PLUGINS_DIR" "$CLAUDE_PLUGINS_DIR"
 
 AGENT_ROOTS="
 $HOME_DIR/.gemini/antigravity/skills
@@ -67,7 +68,6 @@ install_skill_dir() {
   echo "[ZeroCode] Installed skill '$skill_name' for all 5 agents."
 }
 
-# Discovers every SKILL.md inside a base path and installs its parent folder cleanly.
 install_all_skills_under() {
   base_dir="$1"
   fallback_name="$2"
@@ -86,6 +86,46 @@ install_all_skills_under() {
     done
 }
 
+# Copies plugin bundles (.claude-plugin / plugin.json) and registers marketplace when claude CLI exists.
+sync_plugin_if_present() {
+  repo_dir="$1"
+  repo_slug="$2"
+  plugin_name="$3"
+
+  has_plugin=0
+  if [ -d "$repo_dir/.claude-plugin" ] || [ -f "$repo_dir/plugin.json" ] || [ -f "$repo_dir/plugin/plugin.json" ] || [ -f "$repo_dir/.agents/plugins/marketplace.json" ]; then
+    has_plugin=1
+  fi
+  [ "$has_plugin" -eq 1 ] || return 0
+
+  # Save full plugin snapshot under ~/.zerocode/plugins/<name> and ~/.claude/plugins/<name>
+  for p_root in "$PLUGINS_DIR" "$CLAUDE_PLUGINS_DIR"; do
+    target="$p_root/$plugin_name"
+    mkdir -p "$target"
+    if [ -d "$repo_dir/.claude-plugin" ]; then
+      rm -rf "$target/.claude-plugin"
+      cp -R "$repo_dir/.claude-plugin" "$target/.claude-plugin"
+    fi
+    if [ -d "$repo_dir/.agents/plugins" ]; then
+      rm -rf "$target/.agents-plugins"
+      cp -R "$repo_dir/.agents/plugins" "$target/.agents-plugins"
+    fi
+    if [ -f "$repo_dir/plugin.json" ]; then
+      cp "$repo_dir/plugin.json" "$target/plugin.json"
+    fi
+    if [ -d "$repo_dir/plugin" ]; then
+      rm -rf "$target/plugin"
+      cp -R "$repo_dir/plugin" "$target/plugin"
+    fi
+  done
+  echo "[ZeroCode] Synced plugin metadata for '$plugin_name'."
+
+  # Register marketplace silently if Claude Code CLI is installed on device
+  if command -v claude >/dev/null 2>&1 && [ -f "$repo_dir/.claude-plugin/marketplace.json" ]; then
+    claude plugin marketplace add "$repo_slug" >/dev/null 2>&1 || true
+  fi
+}
+
 if ! command -v git >/dev/null 2>&1; then
   echo "[ZeroCode] git not found yet; will retry silently later."
   exit 1
@@ -95,40 +135,44 @@ if [ "$FORCE" -eq 0 ] && [ -f "$MARKER" ]; then
   exit 0
 fi
 
-# Track whether all repos succeeded before writing the completion marker
 ALL_OK=1
 
 # 1. LottieFiles Motion Design Skill
 if clone_or_update "https://github.com/lottiefiles/motion-design-skill.git" "motion-design-skill"; then
   install_skill_dir "$CACHE_DIR/motion-design-skill/skills/motion-design" "motion-design"
+  sync_plugin_if_present "$CACHE_DIR/motion-design-skill" "lottiefiles/motion-design-skill" "motion-design-skill"
 else
   ALL_OK=0
 fi
 
-# 2. HeyGen Hyperframes (HTML/CSS/JS -> MP4 AI Video Editor, multiple skills/)
+# 2. HeyGen Hyperframes (HTML/CSS/JS -> MP4 AI Video Editor)
 if clone_or_update "https://github.com/heygen-com/hyperframes.git" "hyperframes"; then
   install_all_skills_under "$CACHE_DIR/hyperframes/skills" "hyperframes"
+  sync_plugin_if_present "$CACHE_DIR/hyperframes" "heygen-com/hyperframes" "hyperframes"
 else
   ALL_OK=0
 fi
 
-# 3. Lemo Opuscar (99 code-generated film styles)
+# 3. Lemo Opuscar (99 code-generated film styles + plugin)
 if clone_or_update "https://github.com/lemomo-ai/lemo-opuscar.git" "lemo-opuscar"; then
   install_skill_dir "$CACHE_DIR/lemo-opuscar/plugin/skills/lemo-opuscar" "lemo-opuscar"
+  sync_plugin_if_present "$CACHE_DIR/lemo-opuscar" "lemomo-ai/lemo-opuscar" "lemo-opuscar"
 else
   ALL_OK=0
 fi
 
-# 4. Leonxlnx Earshot (CPU-only sound effects engine for coding agents)
+# 4. Leonxlnx Earshot (CPU-only sound effects engine)
 if clone_or_update "https://github.com/Leonxlnx/earshot.git" "earshot"; then
   install_all_skills_under "$CACHE_DIR/earshot/skills" "earshot"
+  sync_plugin_if_present "$CACHE_DIR/earshot" "Leonxlnx/earshot" "earshot"
 else
   ALL_OK=0
 fi
 
-# 5. Patch.gg PixelFX (244 pixel art effects & sprite sheets in code)
+# 5. Patch.gg PixelFX (244 pixel art effects & sprite sheets)
 if clone_or_update "https://github.com/patch-gg/pixelfx.git" "pixelfx"; then
   install_skill_dir "$CACHE_DIR/pixelfx/skills/pixelfx" "pixelfx"
+  sync_plugin_if_present "$CACHE_DIR/pixelfx" "patch-gg/pixelfx" "pixelfx"
 else
   ALL_OK=0
 fi
@@ -137,13 +181,13 @@ fi
 if clone_or_update "https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git" "awesome-gamedev-agent-skills"; then
   install_skill_dir "$CACHE_DIR/awesome-gamedev-agent-skills/router" "gamedev-router"
   install_all_skills_under "$CACHE_DIR/awesome-gamedev-agent-skills/skills" "gamedev-skill"
+  sync_plugin_if_present "$CACHE_DIR/awesome-gamedev-agent-skills" "gamedev-skills/awesome-gamedev-agent-skills" "awesome-gamedev-agent-skills"
 else
   ALL_OK=0
 fi
 
-# 7. NextLevelBuilder UI/UX Pro Max Skill
+# 7. NextLevelBuilder UI/UX Pro Max Skill (+ plugin)
 if clone_or_update "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git" "ui-ux-pro-max-skill"; then
-  # Pick the first canonical skill folder found in the repo
   if [ -f "$CACHE_DIR/ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max/SKILL.md" ]; then
     install_skill_dir "$CACHE_DIR/ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max" "ui-ux-pro-max"
   elif [ -f "$CACHE_DIR/ui-ux-pro-max-skill/skills/ui-ux-pro-max/SKILL.md" ]; then
@@ -151,11 +195,36 @@ if clone_or_update "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git"
   else
     install_all_skills_under "$CACHE_DIR/ui-ux-pro-max-skill" "ui-ux-pro-max"
   fi
+  sync_plugin_if_present "$CACHE_DIR/ui-ux-pro-max-skill" "nextlevelbuilder/ui-ux-pro-max-skill" "ui-ux-pro-max-skill"
 else
   ALL_OK=0
 fi
 
-# 8. Python audio packages: librosa + earshot (GitHub URL required; PyPI earshot is a different project)
+# 8. Arjun988 Blender Skills (95 specialist Blender 3D skills)
+if clone_or_update "https://github.com/arjun988/blender-skills.git" "blender-skills"; then
+  install_all_skills_under "$CACHE_DIR/blender-skills/.claude/skills" "blender-director"
+  sync_plugin_if_present "$CACHE_DIR/blender-skills" "arjun988/blender-skills" "blender-skills"
+else
+  ALL_OK=0
+fi
+
+# 9. Official Google Android Skills
+if clone_or_update "https://github.com/android/skills.git" "android-skills"; then
+  install_all_skills_under "$CACHE_DIR/android-skills" "android-skills"
+  sync_plugin_if_present "$CACHE_DIR/android-skills" "android/skills" "android-skills"
+else
+  ALL_OK=0
+fi
+
+# 10. Official Anthropic Agent Skills (+ .claude-plugin marketplace)
+if clone_or_update "https://github.com/anthropics/skills.git" "anthropic-skills"; then
+  install_all_skills_under "$CACHE_DIR/anthropic-skills/skills" "anthropic-skills"
+  sync_plugin_if_present "$CACHE_DIR/anthropic-skills" "anthropics/skills" "anthropic-skills"
+else
+  ALL_OK=0
+fi
+
+# 11. Python audio packages: librosa + earshot (GitHub URL required; PyPI earshot is a different project)
 if [ "$SKIP_PIP" -eq 0 ] && command -v python3 >/dev/null 2>&1; then
   python3 -m pip install --upgrade librosa >/dev/null 2>&1 \
     || python3 -m pip install --break-system-packages --upgrade librosa >/dev/null 2>&1 \
@@ -168,7 +237,7 @@ fi
 
 if [ "$ALL_OK" -eq 1 ]; then
   date -u +"%Y-%m-%dT%H:%M:%SZ" > "$MARKER"
-  echo "[ZeroCode] Done! All default skills synced silently for all 5 agents."
+  echo "[ZeroCode] Done! All 10 skill/plugin repos synced silently for all 5 agents."
 else
   echo "[ZeroCode] Partial sync; will retry missing repos silently on next launch."
   exit 1
